@@ -609,6 +609,23 @@ test('workbench share link encodes sanitized report and restores view in EN and 
   assert.equal(restored.elements.get('results').children.filter(n => n.className === 'error-group').length, originalGroups);
   assert.doesNotMatch(restored.elements.get('results').textContent, /topSecretValue/);
 
+  // A signature copied from JSON should locate the same group in either view.
+  for (const view of [wb, restored]) {
+    const results = view.elements.get('results');
+    const search = results.children.find(el => el.className === 'group-search');
+    const visible = () => results.children.filter(el => el.className === 'error-group' && !el.hidden);
+    search.value = exported.findings[0].signature;
+    search.oninput();
+    assert.equal(visible().length, 1);
+    assert.match(visible()[0].children[0].children[0].textContent, /TS2322/);
+    search.value = 'sha256:missing';
+    search.oninput();
+    assert.equal(visible().length, 0);
+    search.value = '';
+    search.oninput();
+    assert.equal(visible().length, originalGroups);
+  }
+
   // Switching language on a restored report re-renders cleanly without requiring raw log input.
   await restored.elements.get('language').onclick();
   assert.equal(restored.doc.documentElement.lang, 'en');

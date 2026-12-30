@@ -281,6 +281,8 @@ function render() {
   }
 
   const findings = new Map(report.findings.map(finding => [finding.signature, finding]));
+  // Local finding keys differ from the signatures in shared reports and downloads.
+  const signatures = new Map(report.findings.map((finding, i) => [finding.signature, shared.findings[i].signature]));
   const groups = [];
   for (const group of report.errorGroups) {
     const details = node('details', '', 'error-group');
@@ -305,7 +307,7 @@ function render() {
         const element = renderFinding(finding, file, entry);
         fileDetails.append(element);
         const text = [title, file.path, finding.evidence].join(' ').toLowerCase();
-        return {element, count: entry.count, tool: toolOf(finding, file), text};
+        return {element, count: entry.count, tool: toolOf(finding, file), signature: signatures.get(entry.signature), text};
       });
       item.files.push({element: fileDetails, counter: fileSummary.children[1], entries});
       details.append(fileDetails);
@@ -322,7 +324,7 @@ function addFilters(root, groups) {
   search.type = 'search';
   search.setAttribute('aria-label', t('Filter failure groups', 'Filtrar grupos de falhas'));
   search.setAttribute('aria-keyshortcuts', '/');
-  search.placeholder = t('Filter by error or file (/)', 'Filtrar por erro ou arquivo (/)');
+  search.placeholder = t('Error, file or signature (/)', 'Erro, arquivo ou assinatura (/)');
   search.oninput = apply;
   root.append(node('p', t('J/K: next/previous group · /: search · Esc: clear filters',
     'J/K: próximo grupo/grupo anterior · /: buscar · Esc: limpar filtros'), 'notice'), search);
@@ -346,7 +348,9 @@ function addFilters(root, groups) {
   root.append(empty);
   function apply() {
     const query = search.value.trim().toLowerCase();
-    const matches = entry => (!toolFilter || entry.tool === toolFilter) && entry.text.includes(query);
+    const bySignature = query.startsWith('sha256:');
+    const matches = entry => (!toolFilter || entry.tool === toolFilter) &&
+      (entry.text.includes(query) || (bySignature && entry.signature.startsWith(query)));
     for (const [key, chip] of chips) chip.setAttribute('aria-pressed', key === toolFilter);
     const show = (item, count) => {
       item.element.hidden = !count;
