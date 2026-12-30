@@ -109,6 +109,24 @@ export const rules = [
       'Abra a localização indicada: é o primeiro frame fora do runtime do Go. Para um teste, execute-o isoladamente com go test -run e o seu nome.'
     ]
   },
+  {
+    id:'go-data-race',
+    match:/(?!)/,
+    title:['Go data race reported','Corrida de dados em Go'],
+    hint:[
+      'Run the failing test with go test -race and read both goroutine stacks. Synchronize the shared value with a mutex, channel or atomic operation, or stop sharing it between goroutines.',
+      'Execute o teste que falhou com go test -race e leia as pilhas das duas goroutines. Sincronize o valor compartilhado com mutex, canal ou operação atômica, ou deixe de compartilhá-lo entre goroutines.'
+    ]
+  },
+  {
+    id:'go-module-checksum',
+    match:/(?!)/,
+    title:['Go module checksum mismatch','Soma de verificação de módulo Go divergente'],
+    hint:[
+      'Run go mod tidy and go mod verify locally and compare go.sum with a clean checkout. If a proxy returned different content, clear the module cache with go clean -modcache and download the module again.',
+      'Execute go mod tidy e go mod verify localmente e compare go.sum com um checkout limpo. Se um proxy retornou outro conteúdo, limpe o cache com go clean -modcache e baixe o módulo novamente.'
+    ]
+  },
   // Never matches a line by itself: lint.js reads these reports, which span several lines.
   {id:'lint-error', match:/(?!)/, title:['Lint rule violated','Regra de lint violada'], hint:['Open the listed files and fix the code, or run the linter locally with its fix option and review the diff. Change the rule configuration only if the team agrees that the rule does not apply.','Abra os arquivos listados e corrija o código, ou execute o linter localmente com a opção de correção e revise o diff. Altere a configuração da regra somente se a equipe concordar que ela não se aplica.']},
   {id:'generic-error', match:/(?:^|\s)(?:error|fatal):|##\[error\]|Process completed with exit code [1-9]/i, title:['Unclassified failure signal','Sinal de falha não classificado'], hint:['Inspect the surrounding log. This fallback preserves evidence but cannot identify the underlying cause.','Inspecione o contexto do log. Esta regra preserva a evidência, mas não identifica a causa.']}
