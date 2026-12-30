@@ -354,6 +354,14 @@ test('GitHub summary stops at the budget across repeated appends', async t=>{
   assert.ok(Buffer.byteLength(written)<=900*1024);
 });
 
+test('piped stdin is read without a file argument',()=>{
+  const result=spawnSync(process.execPath,['bin/cifuse.js','--format','json'],{input:'Error: connect ECONNREFUSED host\n',encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  assert.equal(report.summary.files,1);
+  assert.equal(report.findings[0].locations[0].file,'stdin');
+});
+
 test('a local file named scan remains usable alongside piped stdin', async t=>{
   const dir=await mkdtemp(join(tmpdir(),'cifuse-scan-'));
   t.after(()=>rm(dir,{recursive:true,force:true}));
