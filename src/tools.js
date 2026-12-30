@@ -11,7 +11,7 @@ export const toolNames = [...tools.map(([name]) => name.toLowerCase()), 'other']
 const knownTools = new Set(toolNames);
 
 export function toolOf(finding, file) {
-  if (finding.rule === 'maven-compilation') return 'Maven';
+  if (finding.rule === 'maven-compilation' || finding.rule === 'jvm-build') return 'Maven';
   if (finding.rule.startsWith('go-')) return 'Go';
   if (['bundler-error', 'js-test-failure', 'e2e-failure'].includes(finding.rule)) return 'Node';
   const source = file.kind === 'source' && tools.find(([, path]) => path.test(file.path));

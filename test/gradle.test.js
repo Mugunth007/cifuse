@@ -111,3 +111,27 @@ test('previous generic/missing-module baselines remain comparable when a specifi
   const shared=await exportReport(current,older);
   assert.equal(shared.summary.unchanged,1);
 });
+
+test('extracts Maven and Gradle root causes with compact evidence',()=>{
+  const fixture=readFileSync(new URL('./fixtures/gradle-maven-failures.txt',import.meta.url),'utf8');
+  const report=scan(fixture);
+  const findings=report.findings.filter(f=>f.rule==='jvm-build');
+  assert.deepEqual(findings.map(f=>f.evidence),[
+    'FAILURE: Build failed with an exception.',
+    'Could not resolve all dependencies for configuration \':app:compileClasspath\'.',
+    'Caused by: java.lang.UnsupportedClassVersionError: com/example/App has been compiled by a more recent version of the Java Runtime (class file version 61.0), this version of the Java Runtime only recognizes class file versions up to 55.0',
+    'BUILD FAILED in 12s'
+  ]);
+  assert.ok(findings.every(f=>f.evidence.length<=1200));
+  assert.match(findings[1].hint,/dependency|dependência/);
+  assert.match(findings[2].hint,/JDK/);
+  assert.equal(findings[2].title,'Maven / Gradle build failure');
+  assert.ok(findings.every(f=>f.rule!=='test-failure'));
+});
+
+test('keeps Maven COMPILATION ERROR blocks and ignores successful or unrelated JVM output',()=>{
+  const compilation=scan('[ERROR] COMPILATION ERROR :\n[ERROR] /src/App.java:[3,5] cannot find symbol').findings;
+  assert.deepEqual(compilation.map(f=>f.rule),['maven-compilation']);
+  const clean=scan('> Task :app:compileJava\n> Task :app:test\nBUILD SUCCESSFUL in 4s\nFAILURE: Build failed with an exception.\n* Try:\nRun with --stacktrace').findings;
+  assert.deepEqual(clean.map(f=>[f.rule,f.evidence]),[['jvm-build','FAILURE: Build failed with an exception.']]);
+});
