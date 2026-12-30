@@ -141,6 +141,8 @@ Limits are 100 text logs totaling 5 MiB with names, 100,000 lines, 16,384 UTF-16
 
 Install **CIFuse CI log triage** from [GitHub Marketplace](https://github.com/marketplace/actions/cifuse-ci-log-triage). Free and MIT licensed. See the [Action guide](docs/ACTION.md) for every input/output, permissions, fork PRs and troubleshooting.
 
+For a concise, copy-paste-ready workflow that comments a failure summary on pull requests, see [`docs/github-actions-pr-comment.yml`](docs/github-actions-pr-comment.yml).
+
 Capture an existing command's output and keep its original failure status. Run CIFuse afterwards:
 
 ```yaml
