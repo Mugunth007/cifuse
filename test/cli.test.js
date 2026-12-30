@@ -367,6 +367,35 @@ test('a local file named scan remains usable alongside piped stdin', async t=>{
   assert.deepEqual(report.findings.map(f=>f.locations[0].file),['scan','stdin']);
 });
 
+test('--max-lines caps evidence snippet lines per group around the failing line',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'cifuse-maxlines-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const file=join(dir,'build.log');
+  await writeFile(file,['line one','line two','Error: connect ECONNREFUSED host','line four','line five'].join('\n'));
+  const env={...process.env}; delete env.CI; delete env.GITHUB_ACTIONS;
+  const local=(...args)=>spawnSync(process.execPath,[
+    '--import','data:text/javascript,'+encodeURIComponent("Object.defineProperty(process.stdout,'isTTY',{value:true})"),
+    'bin/cifuse.js',file,'--local-details',...args
+  ],{env,encoding:'utf8'});
+  const full=local();
+  assert.equal(full.status,0,full.stderr);
+  assert.match(full.stdout,/^    line two\n  > Error: connect ECONNREFUSED host\n    line four$/m);
+  const one=local('--max-lines','1');
+  assert.equal(one.status,0,one.stderr);
+  assert.match(one.stdout,/^  > Error: connect ECONNREFUSED host\n  … 2 more line\(s\) truncated$/m);
+  assert.doesNotMatch(one.stdout,/line two|line four/);
+  const two=local('--max-lines','2');
+  assert.equal(two.status,0,two.stderr);
+  assert.match(two.stdout,/^  > Error: connect ECONNREFUSED host\n    line four\n  … 1 more line\(s\) truncated$/m);
+  const pt=local('--max-lines','1','--lang','pt-BR');
+  assert.match(pt.stdout,/linha\(s\) truncada\(s\)/);
+  for(const bad of [['--max-lines'],['--max-lines','0'],['--max-lines','-1'],['--max-lines','1.5'],['--max-lines','abc']]){
+    const result=local(...bad);
+    assert.equal(result.status,2,bad.join(' '));
+    assert.match(result.stderr,/Missing option value|--max-lines must be a positive integer/);
+  }
+});
+
 test('--top caps grouped output by highest impact across Markdown, local text and GitHub annotations',()=>{
   // Order puts the smallest group first to verify ranking by occurrence count.
   const input=[

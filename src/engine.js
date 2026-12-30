@@ -468,17 +468,25 @@ export function supportsColor({noColor = false, isTTY = false, env = {}, format}
   if (env.TERM === 'dumb') return false;
   return true;
 }
-function appendEvidence(rows, finding, locations, pt, sourcePath, details, color = false) {
+function appendEvidence(rows, finding, locations, pt, sourcePath, details, color = false, maxLines) {
   rows.push(escapeMd(finding.title), '', escapeMd(finding.hint), '');
   if (details) {
-    const first = locations[0];
-    const context = first?.context;
-    const active = first?.line === 1 ? 0 : 1;
+    const firstLocation = locations[0];
+    const context = firstLocation?.context;
+    const active = firstLocation?.line === 1 ? 0 : 1;
     const showEvidence = ['docker-build', 'terraform-error'].includes(finding.rule);
-    if (showEvidence) rows.push('  > ' + terminalText(finding.evidence));
+    const evidenceLines = [];
+    if (showEvidence) evidenceLines.push('  > ' + terminalText(finding.evidence));
     if (context?.length) {
-      context.forEach((line, i) => rows.push((i === active ? '  > ' : '    ') + terminalText(line)));
-    } else if (!showEvidence) rows.push('  > ' + terminalText(finding.evidence));
+      context.forEach((line, i) => evidenceLines.push((i === active ? '  > ' : '    ') + terminalText(line)));
+    } else if (!showEvidence) evidenceLines.push('  > ' + terminalText(finding.evidence));
+    // Keep the window around the active line so capping never hides the failing line itself.
+    const first = maxLines === undefined ? 0 : Math.min(Math.max(active - Math.floor((maxLines - 1) / 2), 0), Math.max(0, evidenceLines.length - maxLines));
+    const kept = maxLines === undefined ? evidenceLines : evidenceLines.slice(first, first + maxLines);
+    rows.push(...kept);
+    if (kept.length < evidenceLines.length) rows.push('  ' + (pt
+      ? '… ' + (evidenceLines.length - kept.length) + ' linha(s) truncada(s)'
+      : '… ' + (evidenceLines.length - kept.length) + ' more line(s) truncated'));
     rows.push('');
   }
   if (finding.diagnosis?.rootCause) {
@@ -489,8 +497,13 @@ function appendEvidence(rows, finding, locations, pt, sourcePath, details, color
     if (sourcePath && sourcePath !== location.path) continue;
     const verified = location.verified ? (pt ? 'verificado' : 'verified') : (pt ? 'não verificado' : 'unverified');
     rows.push(`- ${pt ? 'Código' : 'Code'}: ${escapeMd(location.path)}:${location.line}${location.column ? ':' + location.column : ''} (${verified})${location.url ? ' ' + location.url : ''}`);
-    if (details && location.verified)
-      for (const line of location.snippet) rows.push(`    ${line.line}: ${terminalText(line.text)}`);
+    if (details && location.verified) {
+      const snippet = maxLines === undefined ? location.snippet : location.snippet.slice(0, maxLines);
+      for (const line of snippet) rows.push(`    ${line.line}: ${terminalText(line.text)}`);
+      if (snippet.length < location.snippet.length) rows.push('    ' + (pt
+          ? '… ' + (location.snippet.length - snippet.length) + ' linha(s) truncada(s)'
+          : '… ' + (location.snippet.length - snippet.length) + ' more line(s) truncated'));
+    }
   }
   for (const diagnostic of finding.codeDiagnostics || []) {
     if (sourcePath && sourcePath !== diagnostic.path) continue;
@@ -656,7 +669,7 @@ export function terminalReport(local, shared, options) {
   return renderReport({...local, findings, summary: shared.summary, testChanges:shared.testChanges}, true, options);
 }
 
-function renderReport(report, details, {top, color = false} = {}) {
+function renderReport(report, details, {top, color = false, maxLines} = {}) {
   const pt = report.lang === 'pt-BR';
   const groupCount = report.errorGroups?.length ?? report.summary.groups;
   const rows = [
@@ -701,7 +714,7 @@ function renderReport(report, details, {top, color = false} = {}) {
     const {groups, hidden} = limitGroups(report.findings, top);
     for (const finding of groups) {
       rows.push(`## ${escapeMd(finding.title)} (${finding.count})`, '');
-      appendEvidence(rows, finding, finding.locations, pt, undefined, details, color);
+      appendEvidence(rows, finding, finding.locations, pt, undefined, details, color, maxLines);
     }
     if (hidden) rows.push(hiddenNotice(hidden, pt), '');
     return rows.join('\n');
@@ -724,7 +737,7 @@ function renderReport(report, details, {top, color = false} = {}) {
         rows.push(`${paint(color, '1;31', `**×${entry.count}**`)}${status ? ' · ' + status : ''}`, '');
         const retained = entry.locationIndexes.map(index => finding.locations[index]);
         const locations = retained.length ? retained : [entry.firstLocation];
-        appendEvidence(rows, finding, locations, pt, file.kind === 'source' ? file.path : undefined, details, color);
+        appendEvidence(rows, finding, locations, pt, file.kind === 'source' ? file.path : undefined, details, color, maxLines);
       }
     }
   }
