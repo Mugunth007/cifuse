@@ -18,6 +18,8 @@
 | disk-full | ENOSPC |
 | memory-limit | JavaScript heap out of memory |
 | command-missing | command not found |
+| runner-stopped | `The operation was canceled.`, `The hosted runner: … lost communication with the server`, `The runner has received a shutdown signal`, `… has exceeded the maximum execution time of 360 minutes` |
+| api-rate-limit | `API rate limit exceeded for …`, `You have exceeded a secondary rate limit` |
 | timeout | TimeoutError |
 | helm-kubernetes-validation | Helm template locations, `[ERROR] templates/…` lint diagnostics, Kubernetes YAML parse and validation failures |
 | go-compilation | `cart/cart.go:6:10: undefined: Discount` below `# package`, `FAIL package [build failed]` |

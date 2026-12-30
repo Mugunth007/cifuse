@@ -78,6 +78,26 @@ export const rules = [
   {id:'disk-full', match:/ENOSPC|No space left on device/i, title:['Runner storage exhausted','Armazenamento do runner esgotado'], hint:['Inspect disk usage and retained artifacts or caches. Remove only disposable data or increase runner storage.','Inspecione o uso do disco, artefatos e caches. Remova apenas dados descartáveis ou amplie o armazenamento.']},
   {id:'memory-limit', match:/JavaScript heap out of memory|OutOfMemoryError|oom-kill|Killed process .*out of memory/i, title:['Memory limit reached','Limite de memória atingido'], hint:['Inspect peak memory, worker concurrency and runner limits. Reduce parallelism or profile allocations before increasing the memory ceiling.','Inspecione pico de memória, concorrência e limites do runner. Reduza paralelismo ou investigue alocações antes de ampliar o limite.']},
   {id:'command-missing', match:/command not found|is not recognized as an internal or external command/i, title:['Required command is unavailable','Comando necessário indisponível'], hint:['Install or set up the required tool explicitly and verify its version and PATH in this job.','Instale ou configure a ferramenta explicitamente e verifique sua versão e o PATH neste job.']},
+  {
+    id:'runner-stopped',
+    match:/^(?:##\[error\]\s*)?(?:The (?:self-)?hosted runner(?::.{1,200}?)? (?:lost communication with the server|encountered an error while running your job)|The runner has received a shutdown signal|The operation was canceled\.?$|The job running on runner .{1,200}? has exceeded the maximum execution time of \d+ minutes)/i,
+    title:['Job stopped by the CI platform','Job interrompido pela plataforma de CI'],
+    hint:[
+      'The job was stopped from outside: by a person, a newer run in the same concurrency group, another failed matrix job, a time limit or a runner shutdown. Look for the cause in the run summary before you change code.',
+      'O job foi interrompido de fora: por uma pessoa, uma execução mais nova no mesmo grupo de concorrência, a falha de outro job da matriz, um limite de tempo ou o desligamento do runner. Procure a causa no resumo da execução antes de alterar o código.'
+    ],
+    reclassifies:true
+  },
+  {
+    id:'api-rate-limit',
+    match:/\bAPI rate limit (?:already )?exceeded for\b|You have exceeded a secondary rate limit/i,
+    title:['API rate limit exceeded','Limite de requisições da API excedido'],
+    hint:[
+      'Too many API requests were made with this token or address. Pass a token to the step that makes anonymous requests, cache downloads or make fewer calls. The limit resets by itself, so a later run can pass.',
+      'Foram feitas requisições demais à API com este token ou endereço. Informe um token na etapa que faz requisições anônimas, use cache nos downloads ou reduza as chamadas. O limite é renovado sozinho, então uma execução posterior pode passar.'
+    ],
+    reclassifies:true
+  },
   {id:'timeout', match:/TimeoutError|timed out after|exceeded.*timeout|operation timed out/i, title:['Operation timed out','Tempo limite excedido'], hint:['Inspect the operation and its readiness dependencies. Measure duration before raising the timeout; this may be a slow or unavailable service.','Inspecione a operação e seus serviços dependentes. Meça a duração antes de aumentar o timeout; o serviço pode estar lento ou indisponível.']},
   {id:'rust-panic', match:/^thread '[^']*' (?:\(\d+\) )?panicked at\b/, title:['Rust code panicked','Código Rust gerou um panic'], hint:['Open the reported location and read the panic message below it. For a test, run it alone with cargo test and its full name; set RUST_BACKTRACE=1 when the panic comes from a helper.','Abra a localização indicada e leia a mensagem do panic logo abaixo. Se for um teste, execute-o isoladamente com cargo test e o nome completo; defina RUST_BACKTRACE=1 quando o panic vier de uma função auxiliar.']},
   {
@@ -124,7 +144,17 @@ const codes = {
   'disk-full': /\b(ENOSPC)\b/i
 };
 
-const packageManagerHints = {
+const specificHints = {
+  'runner-stopped': [
+    [/lost communication|encountered an error/i, [
+      'GitHub lost the machine that ran this job. Check the CPU, memory and disk use of the last step, and on a self-hosted runner its service and network. If nothing stands out, run the job again.',
+      'O GitHub perdeu a máquina que executava este job. Verifique o uso de CPU, memória e disco da última etapa e, em um runner self-hosted, o serviço e a rede. Se nada se destacar, execute o job novamente.'
+    ]],
+    [/maximum execution time/i, [
+      'The job ran longer than its limit. Find the step that hung or became slow before you raise timeout-minutes or split the job.',
+      'O job passou do limite de tempo. Encontre a etapa que travou ou ficou lenta antes de aumentar timeout-minutes ou dividir o job.'
+    ]]
+  ],
   'lockfile-drift': [
     [/\bERR_PNPM_(?:OUTDATED_LOCKFILE|NO_LOCKFILE)\b|pnpm-lock\.yaml|\bpnpm\b/i, [
       'Run pnpm install locally with the CI pnpm version to generate or update pnpm-lock.yaml, review the diff, and commit it with package.json.',
@@ -152,7 +182,7 @@ const packageManagerHints = {
 };
 
 export function hintFor(rule, line, locale) {
-  const specific = packageManagerHints[rule.id];
+  const specific = specificHints[rule.id];
   if (specific) {
     const match = specific.find(([pattern]) => pattern.test(line));
     if (match) return match[1][locale];
