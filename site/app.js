@@ -409,7 +409,7 @@ $('code-files').onchange=async()=>{const id=++code;try{
  $('code-count').textContent=`${selected.length} ${t('source/config files loaded','arquivos de código/configuração carregados')}`;if(report&&!sharedOnly)run();
 }catch(e){if(id!==code)return;codeFiles={};$('code-count').textContent='';error(e);}};
 $('analyze').onclick=()=>{toolFilter=undefined;return run();};
-$('log').oninput=()=>{generation++;logs++;sharedOnly=false;shared=report=undefined;setExportStatus();sources=[];$('files').value='';if(logLoadState)showLogLoadState('ready');};
+$('log').oninput=()=>{generation++;logs++;sharedOnly=false;shared=report=undefined;setExportStatus();sources=[];$('files').value='';showLogLoadState('ready');};
 function showLogLoadState(state){
   logLoadState=state;
   const loading=state==='loading';

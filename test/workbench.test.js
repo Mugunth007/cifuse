@@ -1134,3 +1134,22 @@ test('workbench shortcuts navigate visible groups, focus search and clear both f
   await elements.get('language').onclick();
   assert.equal(results.children.find(el => el.className === 'group-search').getAttribute('aria-label'), 'Filtrar grupos de falhas');
 });
+
+test('editing the analyzed log removes the old groups until the next analysis', async t => {
+  const wb = await loadWorkbench();
+  t.after(() => wb.cleanup());
+  const log = wb.elements.get('log');
+  const results = wb.elements.get('results');
+  const state = wb.elements.get('state');
+  const hasGroups = () => results.children.some(el => el.className === 'error-group');
+  await wb.elements.get('sample').onclick();
+  assert.ok(hasGroups());
+  log.value = 'ENOSPC';
+  log.oninput();
+  assert.equal(hasGroups(), false);
+  assert.equal(state.textContent, 'Ready');
+  assert.match(results.textContent, /Analyze log/);
+  await wb.elements.get('analyze').onclick();
+  assert.ok(hasGroups());
+  assert.equal(state.textContent, 'Analysis complete');
+});
