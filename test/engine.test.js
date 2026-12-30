@@ -181,6 +181,7 @@ const samples={
   'timeout':'TimeoutError: wait failed',
   'go-compilation':'# demo/cart\ncart/cart.go:3:9: undefined: total',
   'go-panic':'panic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\t/work/main.go:4 +0x1d',
+  'python-syntax-error':'  File "app/rules.py", line 7\n    def check(:\nSyntaxError: invalid syntax',
   'rust-panic':"thread 'main' panicked at src/main.rs:2:5:",
   'lint-error':'/work/shop/src/cart.js\n  1:7  error  Unexpected var  no-var',
   'docker-build':'#1 [builder 2/2] RUN false\n#1 ERROR: process false failed: exit code: 1',
