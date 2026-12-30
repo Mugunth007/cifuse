@@ -21,6 +21,7 @@ Input limit: 5 MiB with names, 100 files, 100000 lines, 16384 units/line, 5000 s
                               Read failed job logs from the GitHub CLI.
                               Use ./scan for a log file named scan.
   cifuse scan -               Read a GitHub CLI log from stdin, when no local file is named scan.
+                              Piped input is also read with no file argument (e.g. npm test 2>&1 | cifuse).
                               Pipe gh run view ID --log-failed into this command.
   --list-parsers              List registered diagnostic rule IDs and bundled demo IDs (no analysis)
   --local-details             Show filtered log and source excerpts on a local TTY only.
@@ -141,7 +142,11 @@ async function main() {
   if(openPr&&!fix)throw Error('--open-pr requires --fix');
   if(patchPath&&!fix)throw Error('--patch requires --fix');
   if(fix&&!patchPath&&!openPr)throw Error('--fix requires --patch or --open-pr');
-  if(!files.length&&!githubRun)throw Error('Provide a log path, - for stdin, or --demo');
+  // A piped stdin needs no placeholder argument: `npm test 2>&1 | cifuse` reads it as stdin.
+  if(!files.length&&!githubRun){
+    if(!process.stdin.isTTY)files.push('-');
+    else throw Error('Provide a log path, - for stdin, or --demo');
+  }
   if(files.length>100)throw Error('Maximum 100 files');
   if(outputPath&&outputPath===patchPath)throw Error('--output and --patch must use different paths');
   // Fail before --summary, --patch or --open-pr change anything. writeNew still refuses a file created meanwhile.
