@@ -13,7 +13,7 @@ const demoStacks=['node','pytest','go','cargo'];
 const usage=`CIFuse ${packageMetadata.version} — evidence first CI triage
 Usage: cifuse [scan] [file.log ... | - | --demo [${demoStacks.join('|')}]] [--format json|markdown|github|junit|sarif|csv | --local-details] [--lang en|pt-BR]
               [--baseline report.json] [--fail-on findings|new | --fail-on-new] [--only TOOL[,TOOL...]] [--exclude TOOL[,TOOL...]]
-              [--top N] [--redact] [--no-color] [--quiet] [--summary] [--copy] [--output PATH]
+              [--top N] [--max-lines N] [--redact] [--no-color] [--quiet] [--summary] [--copy] [--output PATH]
        cifuse --list-parsers [--format json] [--lang en|pt-BR]
 Exit: 0 completed, 1 threshold matched, 2 input/usage error.
 Input limit: 5 MiB with names, 100 files, 100000 lines, 16384 units/line, 5000 signatures. Analysis is offline by default.
@@ -36,6 +36,8 @@ Default Markdown and JSON omit excerpts. JSON diagnosis.evidence contains the ru
   --exclude TOOL[,TOOL...]    Hide findings for the named tool(s); repeatable
                               Tools: maven, cargo, python, go, node, other
   --top N                     Show only the top N highest-count failure groups
+  --max-lines N               Cap the evidence lines shown per failure group in --local-details
+                              (log context and verified source snippets).
   --redact                    Also mask email addresses and temporary AWS key IDs in the report.
                               Leaves out test names with an address. Does not change --patch files.
                               Common tokens and keys are always masked.
@@ -84,7 +86,7 @@ async function main() {
   const args=process.argv.slice(2);
   // The catalog is metadata only: reject scan/repair/threshold options before reading anything.
   if(args.includes('--list-parsers')){listParsers(args);return;}
-  const files=[],options={},only=new Set(),exclude=new Set(); let format,localDetails=false,summary=false,redacted=false,noColor=false,quiet=false,copy=false,failOn,top,repo,repository,commit,githubRun,command,fix=false,patchPath,openPr=false,outputPath;
+  const files=[],options={},only=new Set(),exclude=new Set(); let format,localDetails=false,summary=false,redacted=false,noColor=false,quiet=false,copy=false,failOn,top,maxLines,repo,repository,commit,githubRun,command,fix=false,patchPath,openPr=false,outputPath;
   const take=()=>{const value=args.shift();if(!value||value.startsWith('--'))throw Error('Missing option value');return value;};
   if(args[0]==='scan'&&args.length>1){
     const log=await lstat('scan').catch(error=>{if(error.code!=='ENOENT')throw error;});
@@ -106,6 +108,7 @@ async function main() {
     else if(arg==='--only')for(const tool of parseToolList(take(),'--only'))only.add(tool);
     else if(arg==='--exclude')for(const tool of parseToolList(take(),'--exclude'))exclude.add(tool);
     else if(arg==='--top')top=take();
+    else if(arg==='--max-lines')maxLines=take();
     else if(arg==='--local-details')localDetails=true;
     else if(arg==='--summary')summary=true;
     else if(arg==='--redact')redacted=true;
@@ -132,6 +135,10 @@ async function main() {
   if(top!==undefined){
     if(!/^[1-9]\d*$/.test(top)||!Number.isSafeInteger(Number(top)))throw Error('--top must be a positive integer');
     top=Number(top);
+  }
+  if(maxLines!==undefined){
+    if(!/^[1-9]\d*$/.test(maxLines)||!Number.isSafeInteger(Number(maxLines)))throw Error('--max-lines must be a positive integer');
+    maxLines=Number(maxLines);
   }
   if(options.lang&&!['en','pt-BR'].includes(options.lang))throw Error('Language must be en or pt-BR');
   if(failOn&&!['findings','new'].includes(failOn))throw Error('Threshold must be findings or new');
@@ -178,7 +185,7 @@ async function main() {
   const localView=localDetails?(toolFilter?filterReport(redacted?redactReport(report):report,toolFilter,report):(redacted?redactReport(report):report)):undefined;
   if(summary&&!outputPath)await appendSummary(markdown(view,{top}),view.lang);
   const useColor=supportsColor({noColor:noColor||Boolean(outputPath),isTTY:Boolean(process.stdout.isTTY),env:process.env,format});
-  const output=localDetails ? terminalReport(localView,view,{top,color:useColor}) :
+  const output=localDetails ? terminalReport(localView,view,{top,color:useColor,maxLines}) :
     format==='json' ? JSON.stringify(view,null,2) : format==='github' ? annotations(view,{top}) :
     format==='junit' ? junit(view,{top}) :
     format==='sarif' ? JSON.stringify(sarif(view,{top}),null,2) :
