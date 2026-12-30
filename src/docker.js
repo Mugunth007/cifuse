@@ -10,6 +10,10 @@ const wrap = /^ERROR:\s+failed to solve:\s+\S/;
 const shellExit = /^ERROR:\s+failed to solve:\s+process "(.*)" did not complete successfully: exit code: [1-9]\d*$/;
 const ttyRun = /^(\[[^\]\r\n]+\]\s+RUN\s+(\S.*?))\s+\d+(?:\.\d+)?s$/;
 const copyFailure = /^(?:COPY|ADD) failed:\s+\S/;
+const standaloneCopy = /^COPY failed: file not found\b/i;
+const oomExit = /^(?:#\d+\s+)?ERROR:\s+.*\bexit code:?\s+137\b/i;
+const oomKilled = /\bOOMKilled\b|\bKilled process\b.*\bout of memory\b/i;
+const solveFailure = /^failed to solve:\s+\S/i;
 const diagnostic = (message, instruction) => ({
   detail: instruction ? instruction + ' — ' + message : message,
   // Keep stage identity (including numeric names/step indexes) distinct even
@@ -65,6 +69,9 @@ export function dockerReader() {
       ttyCount++;
       const run=ttyRun.exec(failedStage[1]);
       if (run && ttyCount===1) tty={instruction:run[1], command:run[2], lineNumber};
+      return diagnostic(line);
+    }
+    if (standaloneCopy.test(line) || oomExit.test(line) || oomKilled.test(line) || solveFailure.test(line)) {
       return diagnostic(line);
     }
     if (wrap.test(line)) {

@@ -115,3 +115,18 @@ test('legacy wrapper only attributes a RUN stage when its shell command matches'
   const report=scan("Step 1/2 : RUN echo first\nThe command '/bin/sh -c echo second' returned a non-zero code: 1");
   assert.equal(docker(report)[0].evidence,"The command '/bin/sh -c echo second' returned a non-zero code: 1");
 });
+
+test('matches Docker build failures, COPY context errors, OOM exits and disk exhaustion with useful hints',()=>{
+  const fixture=readFileSync(new URL('./fixtures/docker-build-failures.txt',import.meta.url),'utf8');
+  const report=scan(fixture);
+  const findings=docker(report);
+  assert.equal(findings.length,3);
+  assert.match(findings[0].evidence,/failed to solve: failed to compute cache key/);
+  assert.match(findings[0].hint,/BuildKit/);
+  assert.match(findings[1].evidence,/^COPY failed: file not found in build context/);
+  assert.match(findings[1].hint,/\.dockerignore/);
+  assert.deepEqual(report.errorGroups.find(g=>g.code==='Docker exit 137').files.length,1);
+  assert.match(findings[2].hint,/out of memory/);
+  assert.ok(report.findings.some(f=>f.rule==='disk-full'&&/no space left on device/.test(f.evidence)));
+  assert.equal(scan('#7 [builder 1/2] RUN echo ok\n#7 DONE 0.2s\nSuccessfully built abc\nStep 4/4 : COPY app /app\nSuccessfully tagged demo:latest').summary.groups,0);
+});

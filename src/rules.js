@@ -151,7 +151,29 @@ const packageManagerHints = {
   ]
 };
 
+const dockerHints = [
+  [/\bexit code:?\s+137\b|\bOOMKilled\b|\bKilled process\b/i, [
+    'The container was likely killed for running out of memory (exit code 137). Check the memory limit of the runner or Docker host, the build step memory use, and retry after reducing concurrency or raising the limit.',
+    'O contêiner provavelmente foi encerrado por falta de memória (código de saída 137). Verifique o limite de memória do runner ou do host Docker, o uso de memória do passo de build e tente novamente reduzindo a concorrência ou ampliando o limite.'
+  ]],
+  [/^COPY failed: file not found\b|\b(?:COPY|ADD) failed:\s+file not found/i, [
+    'A COPY or ADD instruction could not find a file in the build context. Check the source path, the Dockerfile location and .dockerignore, then rebuild with the corrected context.',
+    'Uma instrução COPY ou ADD não encontrou um arquivo no contexto de build. Verifique o caminho de origem, a localização do Dockerfile e o .dockerignore e reconstrua com o contexto corrigido.'
+  ]],
+  [/no space left on device/i, [
+    'The runner or Docker storage ran out of disk space. Free space or prune unused images and build cache, then retry the build.',
+    'O runner ou o armazenamento Docker ficou sem espaço em disco. Libere espaço ou remova imagens e cache de build não usados e tente novamente.'
+  ]],
+  [/failed to solve:/i, [
+    'BuildKit could not solve the build. Inspect the failing Dockerfile instruction and the log lines just before this error, then reproduce that step locally.',
+    'O BuildKit não conseguiu resolver o build. Inspecione a instrução do Dockerfile que falhou e as linhas anteriores do log e reproduza esse passo localmente.'
+  ]]
+];
 export function hintFor(rule, line, locale) {
+  if (rule.id === 'docker-build') {
+    const match = dockerHints.find(([pattern]) => pattern.test(line));
+    if (match) return match[1][locale];
+  }
   const specific = packageManagerHints[rule.id];
   if (specific) {
     const match = specific.find(([pattern]) => pattern.test(line));
