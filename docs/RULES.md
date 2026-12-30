@@ -19,6 +19,7 @@
 | memory-limit | JavaScript heap out of memory |
 | command-missing | command not found |
 | timeout | TimeoutError |
+| runner-failure | `The operation was canceled`, `API rate limit exceeded`, `No space left on device` (runner storage), `Lost communication with the server` |
 | helm-kubernetes-validation | Helm template locations, `[ERROR] templates/…` lint diagnostics, Kubernetes YAML parse and validation failures |
 | go-compilation | `cart/cart.go:6:10: undefined: Discount` below `# package`, `FAIL package [build failed]` |
 | go-panic | `panic: …` or `fatal error: …` followed by a goroutine trace |
