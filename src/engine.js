@@ -371,6 +371,8 @@ if(swift?.path){swift.path=redact(swift.path);swift.evidence=redact(swift.eviden
       if(test)({rule,code}=test);
       const found=test??kotlin??cpp??swift??helm??lint;
       if(!rule)continue;
+      // A cargo summary repeats the failed tests already reported above; only keep it when nothing else did.
+      if(rule.id==='test-failure'&&/^test result: FAILED(?=[.\s]|$)/.test(line)&&[...groups.values()].some(item=>item.rule==='test-failure'))continue;
       const rust=rule.id==='generic-error'?rustDiagnostic(line,all,i):undefined;
       if(rust){
         rule=compilerRule;
