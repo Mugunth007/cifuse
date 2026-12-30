@@ -190,6 +190,8 @@ const samples={
   'disk-full':'No space left on device',
   'memory-limit':'JavaScript heap out of memory',
   'command-missing':'tool: command not found',
+  'runner-stopped':'##[error]The operation was canceled.',
+  'api-rate-limit':'HttpError: API rate limit exceeded for installation ID 123.',
   'timeout':'TimeoutError: wait failed',
   'go-compilation':'# demo/cart\ncart/cart.go:3:9: undefined: total',
   'go-panic':'panic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\t/work/main.go:4 +0x1d',

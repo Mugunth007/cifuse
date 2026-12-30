@@ -392,6 +392,10 @@ if(swift?.path){swift.path=redact(swift.path);swift.evidence=redact(swift.eviden
         if(previousRule)rememberAlias(signatureFor(previousRule.id,oldLine),key);
       }
       if(found&&formerRule)rememberAlias(signature(formerRule.id,line),key);
+      if(!found&&rule.reclassifies){
+        const older=rules.find(entry=>!entry.reclassifies&&entry.match.test(line));
+        if(older)rememberAlias(signature(older.id,line),key);
+      }
       if(raw!==unwrapped){
         const oldLine=cleanTimestamp(raw), previousRule=classify(oldLine).rule;
         if(previousRule){
