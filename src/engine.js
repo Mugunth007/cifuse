@@ -3,6 +3,7 @@ import {sourceLocations} from './locations.js';
 import {lintReader} from './lint.js';
 import {dockerReader} from './docker.js';
 import {pytestReader} from './pytest.js';
+import {pythonReader} from './python.js';
 import {goReader} from './go.js';
 import {kotlinReader} from './kotlin.js';
 import {cppReader} from './cpp.js';
@@ -274,7 +275,7 @@ export function analyze(sources, {lang='en', baseline}={}) {
     if(logFile.length>4096||source.text.includes('\0')||/^PK(?:\x03\x04|\x05\x06|\x07\x08)/.test(source.text))throw Error('Expected a UTF-8 text log');
     const all=source.text.split(/\r?\n/,100001-lines); lines+=all.length;
     if(lines>100000||all.some(line=>line.length>16384))throw Error('Log exceeds line limits');
-    const readLint=lintReader(all,clean), tests=pytestReader(all,{clean,classify,signatureFor,rules});
+    const readLint=lintReader(all,clean), tests=pytestReader(all,{clean,classify,signatureFor,rules}), python=pythonReader(all,{clean,classify,signatureFor,rules});
     const e2e=e2eReader(all,{clean,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0] ?? ''});
     const readGo=goReader(all,clean), goPackages=new Map();
 const blocks={clean,classify,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0]??''};
@@ -313,7 +314,7 @@ let readDocker=dockerReader(), readKotlin=kotlinReader(), readCpp=cppReader(), r
         yarnLockfileKey=undefined;
         continue;
       }
-      const dockerLine=readDocker(line), blockLine=php.get(i)??dotnet.get(i)??jsTests.get(i)??ruby.get(i), test=tests.get(i)??e2e.get(i)??terraform.get(i)??((!rule||broadRules.includes(rule.id))?blockLine:undefined)??((!rule||broadRules.includes(rule.id)||rule.id==='missing-module')?bundler.get(i):undefined);
+      const dockerLine=readDocker(line), blockLine=php.get(i)??dotnet.get(i)??jsTests.get(i)??ruby.get(i), test=tests.get(i)??python.get(i)??e2e.get(i)??terraform.get(i)??((!rule||broadRules.includes(rule.id))?blockLine:undefined)??((!rule||broadRules.includes(rule.id)||rule.id==='missing-module')?bundler.get(i):undefined);
       if(test?.total)continue;
       if(test?.duplicateOf){
         // Older baselines hold a signature for each of these lines.
