@@ -13,6 +13,15 @@ export const rules = [
     ]
   },
   {
+    id:'jvm-build',
+    match:/^(?:>\s*)?Could not resolve (?:all )?(?:dependencies|files|artifacts)\b|\bCould not resolve dependencies for project\b|\bUnsupportedClassVersionError\b|^BUILD FAILED in \d|^FAILURE: Build failed with an exception\.?\s*$/i,
+    title:['Maven / Gradle build failure','Falha de build Maven / Gradle'],
+    hint:[
+      'Inspect the first JVM failure: for dependency resolution check the repository, coordinates and versions; for UnsupportedClassVersionError compare the JDK that compiled the classes with the runtime JDK. Reproduce locally with the same Maven or Gradle and JDK versions.',
+      'Inspecione a primeira falha da JVM: em erros de dependência verifique o repositório, as coordenadas e as versões; em UnsupportedClassVersionError compare o JDK que compilou as classes com o JDK de execução. Reproduza localmente com as mesmas versões de Maven ou Gradle e JDK.'
+    ]
+  },
+  {
     id:'kotlin-compilation',
     match:/(?!)/,
     title:['Gradle / Kotlin compilation failure','Falha de compilação Gradle / Kotlin'],

@@ -179,6 +179,7 @@ const samples={
   'missing-module':"Cannot find module 'foo'",
   'type-error':'src/a.ts(1,2): error TS2322: broken',
   'maven-compilation':'[ERROR] COMPILATION ERROR :',
+  'jvm-build':'BUILD FAILED in 12s',
   'kotlin-compilation':'e: file:///workspace/app/Main.kt:12:5 Unresolved reference: foo',
   'cpp-compilation':"src/a.c:3:5: error: 'x' undeclared",
   'swift-compilation':'Sources/App/main.swift:12:5: error: cannot find \'userName\' in scope',
