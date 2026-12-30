@@ -192,6 +192,8 @@ const samples={
   'timeout':'TimeoutError: wait failed',
   'go-compilation':'# demo/cart\ncart/cart.go:3:9: undefined: total',
   'go-panic':'panic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\t/work/main.go:4 +0x1d',
+  'go-data-race':'WARNING: DATA RACE\nWrite at 0x00c000 by goroutine 7:\n  main.main()\n      /work/main.go:10 +0x1',
+  'go-module-checksum':'verifying module: checksum mismatch',
   'rust-panic':"thread 'main' panicked at src/main.rs:2:5:",
   'lint-error':'/work/shop/src/cart.js\n  1:7  error  Unexpected var  no-var',
   'docker-build':'#1 [builder 2/2] RUN false\n#1 ERROR: process false failed: exit code: 1',

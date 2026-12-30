@@ -116,3 +116,23 @@ test('Go findings have Portuguese texts', () => {
   assert.ok(titles.includes('Falha de compilação Go'));
   assert.ok(titles.includes('Código Go gerou um panic'));
 });
+
+test('Go data races and module checksum mismatches are reported', () => {
+  const race = scan([
+    'WARNING: DATA RACE',
+    'Write at 0x00c000 by goroutine 7:',
+    '  main.main()',
+    '      /home/runner/work/demo/demo/main.go:10 +0x1',
+    '',
+    'Previous read by goroutine 6:',
+    '  main.worker()',
+    '      /home/runner/work/demo/demo/main.go:20 +0x2'
+  ].join('\n'));
+  assert.deepEqual(groups(race), [['go-data-race', 1, ['main.go']]]);
+  assert.equal(evidence(race, 'go-data-race')[0], 'WARNING: DATA RACE · main.go:10');
+
+  const sums = scan('verifying module: checksum mismatch\n\tgo.sum:1: h1:abc');
+  assert.deepEqual(groups(sums), [['go-module-checksum', 1, ['build.log']]]);
+
+  assert.equal(scan('The wiki explains how to fix a data race.\nRun go mod verify to check the checksum.').findings.length, 0);
+});

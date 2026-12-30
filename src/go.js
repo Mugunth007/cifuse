@@ -11,6 +11,8 @@ const crash = /^(?:panic|fatal error): (.+)$/;
 const goroutine = /^goroutine \d+ .*\[[^\]]+\]:$/;
 const frameFile = /^((?:[A-Za-z]:)?[^:]+\.go):(\d+)(?: \+0x[\da-f]+)?$/;
 const runtimeFrame = /^(?:panic\(|runtime[./]|testing\.|created by )/;
+const dataRace = /^WARNING: DATA RACE$/;
+const checksumMismatch = /^(?:go: )?(?:verifying [^:]+: )?checksum mismatch$/i;
 
 // GitHub runners check out to work/<repo>/<repo>, so the rest is the path in the repository.
 const normalize = path => path.replaceAll('\\', '/').replace(/^\.\//, '')
@@ -88,6 +90,18 @@ export function goReader(all, clean) {
       [message?.text, `--- FAIL: ${name}`, pkg]), pkg};
   }
 
+  // A data race prints each conflicting access as its own goroutine stack. Report the first
+  // project frame of the race, so repeated races stay grouped by this rule.
+  function raceReport(index) {
+    for (let i = index + 1; i < Math.min(all.length, index + 80); i++) {
+      const file = frameFile.exec(clean(all[i]));
+      if (!file || /\/src\/runtime\//.test(file[1])) continue;
+      const path = normalize(file[1]);
+      return finding('go-data-race', path, 'WARNING: DATA RACE', ['WARNING: DATA RACE', `${path}:${file[2]}`]);
+    }
+    return finding('go-data-race', undefined, 'WARNING: DATA RACE', ['WARNING: DATA RACE']);
+  }
+
   function crashReport(line, text, index) {
     let start = index + 1;
     while (start < Math.min(all.length, index + 50) && !goroutine.test(clean(all[start]))) start++;
@@ -134,6 +148,8 @@ export function goReader(all, clean) {
     if (test) return failedTest(test[1], index);
     const stopped = crash.exec(line);
     if (stopped) return crashReport(line, stopped[1], index);
+    if (dataRace.test(line)) return raceReport(index);
+    if (checksumMismatch.test(line)) return finding('go-module-checksum', undefined, 'module checksum mismatch', [line]);
 
     const build = buildFailed.exec(line);
     if (build) return reported.has(build[1]) ? {covered: build[1]} :
