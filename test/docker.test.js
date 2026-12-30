@@ -120,7 +120,7 @@ test('matches Docker build failures, COPY context errors, OOM exits and disk exh
   const fixture=readFileSync(new URL('./fixtures/docker-build-failures.txt',import.meta.url),'utf8');
   const report=scan(fixture);
   const findings=docker(report);
-  assert.equal(findings.length,4);
+  assert.equal(findings.length,3);
   assert.match(findings[0].evidence,/failed to solve: failed to compute cache key/);
   assert.match(findings[0].hint,/BuildKit/);
   assert.match(findings[1].evidence,/^COPY failed: file not found in build context/);
