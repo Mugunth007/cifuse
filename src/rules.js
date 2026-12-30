@@ -100,7 +100,7 @@ export const rules = [
   },
   {
     id:'api-rate-limit',
-    match:/\bAPI rate limit (?:already )?exceeded for\b|You have exceeded a secondary rate limit/i,
+    match:/\bAPI rate limit (?:already )?exceeded for\b|^(?:Error:\s*)?API rate limit exceeded\.?$|You have exceeded a secondary rate limit/i,
     title:['API rate limit exceeded','Limite de requisições da API excedido'],
     hint:[
       'Too many API requests were made with this token or address. Pass a token to the step that makes anonymous requests, cache downloads or make fewer calls. The limit resets by itself, so a later run can pass.',
@@ -109,7 +109,7 @@ export const rules = [
     reclassifies:true
   },
   {id:'timeout', match:/TimeoutError|timed out after|exceeded.*timeout|operation timed out/i, title:['Operation timed out','Tempo limite excedido'], hint:['Inspect the operation and its readiness dependencies. Measure duration before raising the timeout; this may be a slow or unavailable service.','Inspecione a operação e seus serviços dependentes. Meça a duração antes de aumentar o timeout; o serviço pode estar lento ou indisponível.']},
-  {id:'runner-failure', match:/The operation was canceled|API rate limit exceeded|Lost communication with the server|No space left on device/i, title:['Runner or platform infrastructure failure','Falha de infraestrutura do runner ou da plataforma'], hint:['This looks like a runner or platform problem, not a code bug. Check runner status, rate limits, storage and connectivity, then retry the job before changing code.','Isto parece um problema do runner ou da plataforma, não um bug de código. Verifique o status do runner, limites de API, armazenamento e conectividade; tente novamente o job antes de alterar o código.']},
+  {id:'runner-failure', match:/^(?:Error:\s*)?(?:The operation was canceled|Lost communication with the server)\.?$/i, title:['Runner or platform infrastructure failure','Falha de infraestrutura do runner ou da plataforma'], hint:['This looks like a runner or platform problem, not a code bug. Check runner status, rate limits, storage and connectivity, then retry the job before changing code.','Isto parece um problema do runner ou da plataforma, não um bug de código. Verifique o status do runner, limites de API, armazenamento e conectividade; tente novamente o job antes de alterar o código.']},
   {id:'rust-panic', match:/^thread '[^']*' (?:\(\d+\) )?panicked at\b/, title:['Rust code panicked','Código Rust gerou um panic'], hint:['Open the reported location and read the panic message below it. For a test, run it alone with cargo test and its full name; set RUST_BACKTRACE=1 when the panic comes from a helper.','Abra a localização indicada e leia a mensagem do panic logo abaixo. Se for um teste, execute-o isoladamente com cargo test e o nome completo; defina RUST_BACKTRACE=1 quando o panic vier de uma função auxiliar.']},
   {
     id:'helm-kubernetes-validation',

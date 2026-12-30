@@ -21,7 +21,7 @@
 | runner-stopped | `The operation was canceled.`, `The hosted runner: … lost communication with the server`, `The runner has received a shutdown signal`, `… has exceeded the maximum execution time of 360 minutes` |
 | api-rate-limit | `API rate limit exceeded for …`, `You have exceeded a secondary rate limit` |
 | timeout | TimeoutError |
-| runner-failure | `The operation was canceled`, `API rate limit exceeded`, `No space left on device` (runner storage), `Lost communication with the server` |
+| runner-failure | `Error: The operation was canceled`, `Lost communication with the server` |
 | helm-kubernetes-validation | Helm template locations, `[ERROR] templates/…` lint diagnostics, Kubernetes YAML parse and validation failures |
 | go-compilation | `cart/cart.go:6:10: undefined: Discount` below `# package`, `FAIL package [build failed]` |
 | go-panic | `panic: …` or `fatal error: …` followed by a goroutine trace |

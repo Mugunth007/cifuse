@@ -174,12 +174,13 @@ test('does not report Maven compilation for test failures, generic failures, or 
 });
 
 test('runner and platform failures get infrastructure hints',()=>{
-  for(const line of ['Error: The operation was canceled','API rate limit exceeded','Lost communication with the server']){
+  for(const line of ['Error: The operation was canceled','Lost communication with the server']){
     const finding=scan(line).findings[0];
     assert.equal(finding.rule,'runner-failure',line);
     assert.match(finding.title,/infrastructure/i);
     assert.match(finding.hint,/runner|platform/i);
   }
+  assert.equal(scan('API rate limit exceeded').findings[0].rule,'api-rate-limit');
   const storage=scan('No space left on device').findings[0];
   assert.equal(storage.rule,'disk-full');
   assert.match(storage.title,/runner/i);
@@ -205,7 +206,7 @@ const samples={
   'runner-stopped':'##[error]The operation was canceled.',
   'api-rate-limit':'HttpError: API rate limit exceeded for installation ID 123.',
   'timeout':'TimeoutError: wait failed',
-  'runner-failure':'API rate limit exceeded',
+  'runner-failure':'Lost communication with the server',
   'go-compilation':'# demo/cart\ncart/cart.go:3:9: undefined: total',
   'go-panic':'panic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\t/work/main.go:4 +0x1d',
   'go-data-race':'WARNING: DATA RACE\nWrite at 0x00c000 by goroutine 7:\n  main.main()\n      /work/main.go:10 +0x1',
