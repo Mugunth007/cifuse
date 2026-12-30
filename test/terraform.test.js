@@ -83,3 +83,23 @@ test('does not turn paths embedded in a provider message into source references'
   const report = enrich(scan('Error: see other.ts:22\n\n  on ../external/main.tf line 32:\n'));
   assert.deepEqual(terraform(report)[0].codeLocations, []);
 });
+
+test('matches state locks, plugin load failures, invalid providers and expired credentials without a source location', () => {
+  const fixture = readFileSync(new URL('./fixtures/terraform-lock-and-plugin.txt', import.meta.url), 'utf8');
+  const report = scan(fixture);
+  const findings = terraform(report);
+  assert.deepEqual(findings.map(f => f.locations[0].line), [3, 12, 17, 20]);
+  assert.ok(findings.every(f => f.rule === 'terraform-error'));
+  assert.match(findings[0].evidence, /Error acquiring the state lock/);
+  assert.match(findings[1].evidence, /Could not load plugin/);
+  assert.match(findings[2].evidence, /InvalidProvider/);
+  assert.match(findings[3].evidence, /ExpiredToken/);
+  assert.equal(new Set(findings.map(f => f.signature)).size, 4);
+});
+
+test('repeated state lock errors group by message and stay distinct from other provider failures', () => {
+  const block = code => ['╷', '│ Error: Error acquiring the state lock', '│', '│ Error message: ' + code, '╵'].join('\n');
+  const report = scan([block('ConditionalCheckFailedException'), block('ConditionalCheckFailedException'), block('Timeout')].join('\n'));
+  assert.deepEqual(terraform(report).map(f => f.count), [2, 1]);
+  assert.equal(scan('╷\n│ Error: unrelated failure\n╵').findings.some(f => f.rule === 'terraform-error'), false);
+});

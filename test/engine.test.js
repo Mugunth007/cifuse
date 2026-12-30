@@ -10,6 +10,17 @@ test('deduplicates timestamps and preserves exact source lines',()=>{const r=sca
 test('baseline classifies new, existing and resolved signatures',()=>{const before=scan('Error: connect ECONNREFUSED host\nENOSPC');const after=scan('Error: connect ECONNREFUSED host\nModuleNotFoundError: absent',{baseline:before});assert.equal(after.summary.new,1);assert.equal(after.summary.resolved,1);assert.equal(after.findings[0].status,'existing');});
 test('does not merge different modules',()=>{assert.equal(scan("Cannot find module 'a'\nCannot find module 'b'").summary.groups,2);});
 test('redacts common secrets from evidence, context, filenames and signatures',()=>{const token='ghp_'+'a'.repeat(36);const r=analyze([{name:token,text:`TOKEN=secret\nError: ${token} https://user:pass@example.com?token=private\nAuthorization: Bearer sensitive.value`}]);const result=JSON.stringify(r);for(const secret of [token,'secret','user:pass','private','sensitive.value'])assert.ok(!result.includes(secret));});
+test('redacts sk- API keys without changing surrounding text or lines',()=>{
+  for(const key of ['sk-'+'a'.repeat(32), 'sk-proj-'+'b'.repeat(24), 'sk-ant-api03-'+'c'.repeat(20)]){
+    const line='Error: provider rejected '+key+' at step 2';
+    const report=scan(line);
+    assert.equal(report.findings[0].evidence,'Error: provider rejected [REDACTED] at step 2');
+    assert.equal(report.findings[0].locations[0].context[0],'Error: provider rejected [REDACTED] at step 2');
+    assert.ok(!JSON.stringify(report).includes(key));
+  }
+  assert.equal(redact('task-management system and risk-free shell'),'task-management system and risk-free shell');
+  assert.equal(redact('key sk-1234567890abcdefghijkl done'),'key [REDACTED] done');
+});
 test('retains only ten occurrence locations with full count',()=>{const r=scan(Array(30).fill('ENOSPC').join('\n'));assert.equal(r.findings[0].count,30);assert.equal(r.findings[0].locations.length,10);});
 test('supports Portuguese report and hints',()=>{const r=scan('ENOSPC',{lang:'pt-BR'});assert.equal(r.findings[0].title,'Armazenamento do runner esgotado');assert.match(markdown(r),/relatório de falhas/);});
 test('rejects malformed and oversized input',()=>{assert.throws(()=>analyze([{name:'a',text:'x'.repeat(MAX_BYTES+1)}]),RangeError);assert.throws(()=>analyze([{name:'a'}]),TypeError);assert.throws(()=>analyze(Array.from({length:101},()=>({name:'a',text:''}))),RangeError);assert.throws(()=>scan('ENOSPC',{baseline:{schemaVersion:1,findings:[{}]}}),TypeError);});
@@ -162,12 +173,26 @@ test('does not report Maven compilation for test failures, generic failures, or 
   assert.equal(success.summary.groups, 0);
 });
 
+test('runner and platform failures get infrastructure hints',()=>{
+  for(const line of ['Error: The operation was canceled','Lost communication with the server']){
+    const finding=scan(line).findings[0];
+    assert.equal(finding.rule,'runner-failure',line);
+    assert.match(finding.title,/infrastructure/i);
+    assert.match(finding.hint,/runner|platform/i);
+  }
+  assert.equal(scan('API rate limit exceeded').findings[0].rule,'api-rate-limit');
+  const storage=scan('No space left on device').findings[0];
+  assert.equal(storage.rule,'disk-full');
+  assert.match(storage.title,/runner/i);
+  assert.match(storage.hint,/runner/i);
+});
 const samples={
   'dependency-conflict':'npm ERR! ERESOLVE unable to resolve dependency tree',
   'lockfile-drift':'ERR_PNPM_OUTDATED_LOCKFILE',
   'missing-module':"Cannot find module 'foo'",
   'type-error':'src/a.ts(1,2): error TS2322: broken',
   'maven-compilation':'[ERROR] COMPILATION ERROR :',
+  'jvm-build':'BUILD FAILED in 12s',
   'kotlin-compilation':'e: file:///workspace/app/Main.kt:12:5 Unresolved reference: foo',
   'cpp-compilation':"src/a.c:3:5: error: 'x' undeclared",
   'swift-compilation':'Sources/App/main.swift:12:5: error: cannot find \'userName\' in scope',
@@ -178,9 +203,15 @@ const samples={
   'disk-full':'No space left on device',
   'memory-limit':'JavaScript heap out of memory',
   'command-missing':'tool: command not found',
+  'runner-stopped':'##[error]The operation was canceled.',
+  'api-rate-limit':'HttpError: API rate limit exceeded for installation ID 123.',
   'timeout':'TimeoutError: wait failed',
+  'runner-failure':'Lost communication with the server',
   'go-compilation':'# demo/cart\ncart/cart.go:3:9: undefined: total',
   'go-panic':'panic: boom\n\ngoroutine 1 [running]:\nmain.main()\n\t/work/main.go:4 +0x1d',
+  'go-data-race':'WARNING: DATA RACE\nWrite at 0x00c000 by goroutine 7:\n  main.main()\n      /work/main.go:10 +0x1',
+  'go-module-checksum':'verifying module: checksum mismatch',
+  'python-syntax-error':'  File "app/rules.py", line 7\n    def check(:\nSyntaxError: invalid syntax',
   'rust-panic':"thread 'main' panicked at src/main.rs:2:5:",
   'lint-error':'/work/shop/src/cart.js\n  1:7  error  Unexpected var  no-var',
   'docker-build':'#1 [builder 2/2] RUN false\n#1 ERROR: process false failed: exit code: 1',

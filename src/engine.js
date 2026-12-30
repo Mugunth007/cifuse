@@ -3,6 +3,7 @@ import {sourceLocations} from './locations.js';
 import {lintReader} from './lint.js';
 import {dockerReader} from './docker.js';
 import {pytestReader} from './pytest.js';
+import {pythonReader} from './python.js';
 import {goReader} from './go.js';
 import {kotlinReader} from './kotlin.js';
 import {cppReader} from './cpp.js';
@@ -25,7 +26,7 @@ const terminalCodes = new RegExp(String.raw`${csi.source}|\x1b[\]PX^_][^\x07\x1b
 export const redact = value => mask(String(value).replace(terminalCodes, ''));
 function mask(text) {
   return text
-    .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})\b/g, '[REDACTED]')
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|sk-[A-Za-z0-9_-]{16,})(?![A-Za-z0-9_])/g, '[REDACTED]')
     .replace(/\b(Authorization|Proxy-Authorization|Cookie|Set-Cookie)\s*:[^\r\n]*/gi,'$1: [REDACTED]')
     .replace(/\b(Bearer\s+)[A-Za-z0-9._~+\/-]+/gi, '$1[REDACTED]')
     .replace(/\b((?:[A-Z_]{0,128}(?:TOKEN|PASSWORD|SECRET|API_KEY)[A-Z_]{0,128})\s*[:=]\s*)(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)/gi, '$1[REDACTED]')
@@ -274,7 +275,7 @@ export function analyze(sources, {lang='en', baseline}={}) {
     if(logFile.length>4096||source.text.includes('\0')||/^PK(?:\x03\x04|\x05\x06|\x07\x08)/.test(source.text))throw Error('Expected a UTF-8 text log');
     const all=source.text.split(/\r?\n/,100001-lines); lines+=all.length;
     if(lines>100000||all.some(line=>line.length>16384))throw Error('Log exceeds line limits');
-    const readLint=lintReader(all,clean), tests=pytestReader(all,{clean,classify,signatureFor,rules});
+    const readLint=lintReader(all,clean), tests=pytestReader(all,{clean,classify,signatureFor,rules}), python=pythonReader(all,{clean,classify,signatureFor,rules});
     const e2e=e2eReader(all,{clean,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0] ?? ''});
     const readGo=goReader(all,clean), goPackages=new Map();
 const blocks={clean,classify,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0]??''};
@@ -313,7 +314,7 @@ let readDocker=dockerReader(), readKotlin=kotlinReader(), readCpp=cppReader(), r
         yarnLockfileKey=undefined;
         continue;
       }
-      const dockerLine=readDocker(line), blockLine=php.get(i)??dotnet.get(i)??jsTests.get(i)??ruby.get(i), test=tests.get(i)??e2e.get(i)??terraform.get(i)??((!rule||broadRules.includes(rule.id))?blockLine:undefined)??((!rule||broadRules.includes(rule.id)||rule.id==='missing-module')?bundler.get(i):undefined);
+      const dockerLine=readDocker(line), blockLine=php.get(i)??dotnet.get(i)??jsTests.get(i)??ruby.get(i), test=tests.get(i)??python.get(i)??e2e.get(i)??terraform.get(i)??((!rule||broadRules.includes(rule.id))?blockLine:undefined)??((!rule||broadRules.includes(rule.id)||rule.id==='missing-module')?bundler.get(i):undefined);
       if(test?.total)continue;
       if(test?.duplicateOf){
         // Older baselines hold a signature for each of these lines.
@@ -371,6 +372,8 @@ if(swift?.path){swift.path=redact(swift.path);swift.evidence=redact(swift.eviden
       if(test)({rule,code}=test);
       const found=test??kotlin??cpp??swift??helm??lint;
       if(!rule)continue;
+      // A cargo summary repeats the failed tests already reported above; only keep it when nothing else did.
+      if(rule.id==='test-failure'&&/^test result: FAILED(?=[.\s]|$)/.test(line)&&[...groups.values()].some(item=>item.rule==='test-failure'))continue;
       const rust=rule.id==='generic-error'?rustDiagnostic(line,all,i):undefined;
       if(rust){
         rule=compilerRule;
@@ -389,6 +392,10 @@ if(swift?.path){swift.path=redact(swift.path);swift.evidence=redact(swift.eviden
         if(previousRule)rememberAlias(signatureFor(previousRule.id,oldLine),key);
       }
       if(found&&formerRule)rememberAlias(signature(formerRule.id,line),key);
+      if(!found&&rule.reclassifies){
+        const older=rules.find(entry=>!entry.reclassifies&&entry.match.test(line));
+        if(older)rememberAlias(signature(older.id,line),key);
+      }
       if(raw!==unwrapped){
         const oldLine=cleanTimestamp(raw), previousRule=classify(oldLine).rule;
         if(previousRule){
@@ -468,17 +475,25 @@ export function supportsColor({noColor = false, isTTY = false, env = {}, format}
   if (env.TERM === 'dumb') return false;
   return true;
 }
-function appendEvidence(rows, finding, locations, pt, sourcePath, details, color = false) {
+function appendEvidence(rows, finding, locations, pt, sourcePath, details, color = false, maxLines) {
   rows.push(escapeMd(finding.title), '', escapeMd(finding.hint), '');
   if (details) {
-    const first = locations[0];
-    const context = first?.context;
-    const active = first?.line === 1 ? 0 : 1;
+    const firstLocation = locations[0];
+    const context = firstLocation?.context;
+    const active = firstLocation?.line === 1 ? 0 : 1;
     const showEvidence = ['docker-build', 'terraform-error'].includes(finding.rule);
-    if (showEvidence) rows.push('  > ' + terminalText(finding.evidence));
+    const evidenceLines = [];
+    if (showEvidence) evidenceLines.push('  > ' + terminalText(finding.evidence));
     if (context?.length) {
-      context.forEach((line, i) => rows.push((i === active ? '  > ' : '    ') + terminalText(line)));
-    } else if (!showEvidence) rows.push('  > ' + terminalText(finding.evidence));
+      context.forEach((line, i) => evidenceLines.push((i === active ? '  > ' : '    ') + terminalText(line)));
+    } else if (!showEvidence) evidenceLines.push('  > ' + terminalText(finding.evidence));
+    // Keep the window around the active line so capping never hides the failing line itself.
+    const first = maxLines === undefined ? 0 : Math.min(Math.max(active - Math.floor((maxLines - 1) / 2), 0), Math.max(0, evidenceLines.length - maxLines));
+    const kept = maxLines === undefined ? evidenceLines : evidenceLines.slice(first, first + maxLines);
+    rows.push(...kept);
+    if (kept.length < evidenceLines.length) rows.push('  ' + (pt
+      ? '… ' + (evidenceLines.length - kept.length) + ' linha(s) truncada(s)'
+      : '… ' + (evidenceLines.length - kept.length) + ' more line(s) truncated'));
     rows.push('');
   }
   if (finding.diagnosis?.rootCause) {
@@ -489,8 +504,13 @@ function appendEvidence(rows, finding, locations, pt, sourcePath, details, color
     if (sourcePath && sourcePath !== location.path) continue;
     const verified = location.verified ? (pt ? 'verificado' : 'verified') : (pt ? 'não verificado' : 'unverified');
     rows.push(`- ${pt ? 'Código' : 'Code'}: ${escapeMd(location.path)}:${location.line}${location.column ? ':' + location.column : ''} (${verified})${location.url ? ' ' + location.url : ''}`);
-    if (details && location.verified)
-      for (const line of location.snippet) rows.push(`    ${line.line}: ${terminalText(line.text)}`);
+    if (details && location.verified) {
+      const snippet = maxLines === undefined ? location.snippet : location.snippet.slice(0, maxLines);
+      for (const line of snippet) rows.push(`    ${line.line}: ${terminalText(line.text)}`);
+      if (snippet.length < location.snippet.length) rows.push('    ' + (pt
+          ? '… ' + (location.snippet.length - snippet.length) + ' linha(s) truncada(s)'
+          : '… ' + (location.snippet.length - snippet.length) + ' more line(s) truncated'));
+    }
   }
   for (const diagnostic of finding.codeDiagnostics || []) {
     if (sourcePath && sourcePath !== diagnostic.path) continue;
@@ -656,7 +676,7 @@ export function terminalReport(local, shared, options) {
   return renderReport({...local, findings, summary: shared.summary, testChanges:shared.testChanges}, true, options);
 }
 
-function renderReport(report, details, {top, color = false} = {}) {
+function renderReport(report, details, {top, color = false, maxLines} = {}) {
   const pt = report.lang === 'pt-BR';
   const groupCount = report.errorGroups?.length ?? report.summary.groups;
   const rows = [
@@ -701,7 +721,7 @@ function renderReport(report, details, {top, color = false} = {}) {
     const {groups, hidden} = limitGroups(report.findings, top);
     for (const finding of groups) {
       rows.push(`## ${escapeMd(finding.title)} (${finding.count})`, '');
-      appendEvidence(rows, finding, finding.locations, pt, undefined, details, color);
+      appendEvidence(rows, finding, finding.locations, pt, undefined, details, color, maxLines);
     }
     if (hidden) rows.push(hiddenNotice(hidden, pt), '');
     return rows.join('\n');
@@ -724,7 +744,7 @@ function renderReport(report, details, {top, color = false} = {}) {
         rows.push(`${paint(color, '1;31', `**×${entry.count}**`)}${status ? ' · ' + status : ''}`, '');
         const retained = entry.locationIndexes.map(index => finding.locations[index]);
         const locations = retained.length ? retained : [entry.firstLocation];
-        appendEvidence(rows, finding, locations, pt, file.kind === 'source' ? file.path : undefined, details, color);
+        appendEvidence(rows, finding, locations, pt, file.kind === 'source' ? file.path : undefined, details, color, maxLines);
       }
     }
   }

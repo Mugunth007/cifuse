@@ -13,6 +13,15 @@ export const rules = [
     ]
   },
   {
+    id:'jvm-build',
+    match:/^(?:>\s*)?Could not resolve (?:all )?(?:dependencies|files|artifacts)\b|\bCould not resolve dependencies for project\b|\bUnsupportedClassVersionError\b|^BUILD FAILED in \d|^FAILURE: Build failed with an exception\.?\s*$/i,
+    title:['Maven / Gradle build failure','Falha de build Maven / Gradle'],
+    hint:[
+      'Inspect the first JVM failure: for dependency resolution check the repository, coordinates and versions; for UnsupportedClassVersionError compare the JDK that compiled the classes with the runtime JDK. Reproduce locally with the same Maven or Gradle and JDK versions.',
+      'Inspecione a primeira falha da JVM: em erros de dependência verifique o repositório, as coordenadas e as versões; em UnsupportedClassVersionError compare o JDK que compilou as classes com o JDK de execução. Reproduza localmente com as mesmas versões de Maven ou Gradle e JDK.'
+    ]
+  },
+  {
     id:'kotlin-compilation',
     match:/(?!)/,
     title:['Gradle / Kotlin compilation failure','Falha de compilação Gradle / Kotlin'],
@@ -70,15 +79,37 @@ export const rules = [
   },
   {id:'e2e-failure', match:/(?!)/, title:['Browser end-to-end test failed','Teste de ponta a ponta no navegador falhou'], hint:['Inspect the named spec, assertion and retry attempts. Run the test alone with the same browser and check readiness before increasing the timeout.','Inspecione a especificação, a asserção e as tentativas indicadas. Execute o teste isoladamente no mesmo navegador e verifique a prontidão antes de aumentar o tempo limite.']},
   {id:'js-test-failure', match:/(?!)/, title:['Vitest / Jest test failure','Falha de teste Vitest / Jest'], hint:['Run the named test in isolation and compare the expected and received values at the reported line.','Execute o teste indicado isoladamente e compare os valores esperado e recebido na linha informada.']},
-  {id:'test-failure', match:/^note: test did not panic as expected\b|AssertionError\b|\bFAIL(?:ED)?\s+\S|Expected:.*Received:|\bassert .*==/i, title:['Test assertion failed','Asserção de teste falhou'], hint:['Run the named test in isolation, then with the full suite. Compare expected and actual values; a failed assertion alone does not prove flakiness.','Execute o teste isoladamente e depois com a suíte completa. Compare valores esperados e reais; uma falha isolada não comprova instabilidade.']},
+  {id:'test-failure', match:/^note: test did not panic as expected\b|AssertionError\b|\bFAIL(?:ED)?\s+\S|^test result: FAILED(?=[.\s]|$)|Expected:.*Received:|\bassert .*==/i, title:['Test assertion failed','Asserção de teste falhou'], hint:['Run the named test in isolation, then with the full suite. Compare expected and actual values; a failed assertion alone does not prove flakiness.','Execute o teste isoladamente e depois com a suíte completa. Compare valores esperados e reais; uma falha isolada não comprova instabilidade.']},
   // Never matches a line by itself either: pytest.js reads the tracebacks and the summary.
+  {id:'python-syntax-error', match:/^(?:[a-z_]\w*\.)*SyntaxError:(?!\s+\/)/i, title:['Python syntax error','Erro de sintaxe Python'], hint:['Open the reported file and line and fix the syntax before running the code again. The caret below the source line shows where the parser stopped.','Abra o arquivo e a linha indicados e corrija a sintaxe antes de executar o código novamente. O marcador abaixo da linha mostra onde o interpretador parou.']},
   {id:'test-error', match:/(?!)/, title:['Test stopped with an error','Teste interrompido por um erro'], hint:['Open the reported line and read the exception, then run the named test alone. An error during setup or teardown comes from a fixture, not from the test itself.','Abra a linha indicada e leia a exceção; depois execute o teste isoladamente. Um erro no setup ou no teardown vem de uma fixture, não do próprio teste.']},
   {id:'permission-denied', match:/EACCES|Permission denied|Resource not accessible by integration/i, title:['Access was denied','Acesso negado'], hint:['Check the file ownership or the token permission required by this operation. Grant only the scope the operation needs.','Verifique o proprietário do arquivo ou a permissão necessária para a operação. Conceda apenas o escopo necessário.']},
   {id:'network-failure', match:/ECONNREFUSED|ECONNRESET|\bENOTFOUND\b|EAI_AGAIN|ETIMEDOUT|Could not resolve host/i, title:['Network or name resolution failure','Falha de rede ou DNS'], hint:['Check service readiness, hostnames and runner connectivity. Retry only after checking whether the operation is safe to repeat.','Verifique disponibilidade do serviço, nomes de host e conectividade do runner. Repita somente se a operação puder ser repetida com segurança.']},
   {id:'disk-full', match:/ENOSPC|No space left on device/i, title:['Runner storage exhausted','Armazenamento do runner esgotado'], hint:['Inspect disk usage and retained artifacts or caches. Remove only disposable data or increase runner storage.','Inspecione o uso do disco, artefatos e caches. Remova apenas dados descartáveis ou amplie o armazenamento.']},
   {id:'memory-limit', match:/JavaScript heap out of memory|OutOfMemoryError|oom-kill|Killed process .*out of memory/i, title:['Memory limit reached','Limite de memória atingido'], hint:['Inspect peak memory, worker concurrency and runner limits. Reduce parallelism or profile allocations before increasing the memory ceiling.','Inspecione pico de memória, concorrência e limites do runner. Reduza paralelismo ou investigue alocações antes de ampliar o limite.']},
   {id:'command-missing', match:/command not found|is not recognized as an internal or external command/i, title:['Required command is unavailable','Comando necessário indisponível'], hint:['Install or set up the required tool explicitly and verify its version and PATH in this job.','Instale ou configure a ferramenta explicitamente e verifique sua versão e o PATH neste job.']},
+  {
+    id:'runner-stopped',
+    match:/^(?:##\[error\]\s*)?(?:The (?:self-)?hosted runner(?::.{1,200}?)? (?:lost communication with the server|encountered an error while running your job)|The runner has received a shutdown signal|The operation was canceled\.?$|The job running on runner .{1,200}? has exceeded the maximum execution time of \d+ minutes)/i,
+    title:['Job stopped by the CI platform','Job interrompido pela plataforma de CI'],
+    hint:[
+      'The job was stopped from outside: by a person, a newer run in the same concurrency group, another failed matrix job, a time limit or a runner shutdown. Look for the cause in the run summary before you change code.',
+      'O job foi interrompido de fora: por uma pessoa, uma execução mais nova no mesmo grupo de concorrência, a falha de outro job da matriz, um limite de tempo ou o desligamento do runner. Procure a causa no resumo da execução antes de alterar o código.'
+    ],
+    reclassifies:true
+  },
+  {
+    id:'api-rate-limit',
+    match:/\bAPI rate limit (?:already )?exceeded for\b|^(?:Error:\s*)?API rate limit exceeded\.?$|You have exceeded a secondary rate limit/i,
+    title:['API rate limit exceeded','Limite de requisições da API excedido'],
+    hint:[
+      'Too many API requests were made with this token or address. Pass a token to the step that makes anonymous requests, cache downloads or make fewer calls. The limit resets by itself, so a later run can pass.',
+      'Foram feitas requisições demais à API com este token ou endereço. Informe um token na etapa que faz requisições anônimas, use cache nos downloads ou reduza as chamadas. O limite é renovado sozinho, então uma execução posterior pode passar.'
+    ],
+    reclassifies:true
+  },
   {id:'timeout', match:/TimeoutError|timed out after|exceeded.*timeout|operation timed out/i, title:['Operation timed out','Tempo limite excedido'], hint:['Inspect the operation and its readiness dependencies. Measure duration before raising the timeout; this may be a slow or unavailable service.','Inspecione a operação e seus serviços dependentes. Meça a duração antes de aumentar o timeout; o serviço pode estar lento ou indisponível.']},
+  {id:'runner-failure', match:/^(?:Error:\s*)?(?:The operation was canceled|Lost communication with the server)\.?$/i, title:['Runner or platform infrastructure failure','Falha de infraestrutura do runner ou da plataforma'], hint:['This looks like a runner or platform problem, not a code bug. Check runner status, rate limits, storage and connectivity, then retry the job before changing code.','Isto parece um problema do runner ou da plataforma, não um bug de código. Verifique o status do runner, limites de API, armazenamento e conectividade; tente novamente o job antes de alterar o código.']},
   {id:'rust-panic', match:/^thread '[^']*' (?:\(\d+\) )?panicked at\b/, title:['Rust code panicked','Código Rust gerou um panic'], hint:['Open the reported location and read the panic message below it. For a test, run it alone with cargo test and its full name; set RUST_BACKTRACE=1 when the panic comes from a helper.','Abra a localização indicada e leia a mensagem do panic logo abaixo. Se for um teste, execute-o isoladamente com cargo test e o nome completo; defina RUST_BACKTRACE=1 quando o panic vier de uma função auxiliar.']},
   {
     id:'helm-kubernetes-validation',
@@ -109,6 +140,24 @@ export const rules = [
       'Abra a localização indicada: é o primeiro frame fora do runtime do Go. Para um teste, execute-o isoladamente com go test -run e o seu nome.'
     ]
   },
+  {
+    id:'go-data-race',
+    match:/(?!)/,
+    title:['Go data race reported','Corrida de dados em Go'],
+    hint:[
+      'Run the failing test with go test -race and read both goroutine stacks. Synchronize the shared value with a mutex, channel or atomic operation, or stop sharing it between goroutines.',
+      'Execute o teste que falhou com go test -race e leia as pilhas das duas goroutines. Sincronize o valor compartilhado com mutex, canal ou operação atômica, ou deixe de compartilhá-lo entre goroutines.'
+    ]
+  },
+  {
+    id:'go-module-checksum',
+    match:/(?!)/,
+    title:['Go module checksum mismatch','Soma de verificação de módulo Go divergente'],
+    hint:[
+      'Run go mod tidy and go mod verify locally and compare go.sum with a clean checkout. If a proxy returned different content, clear the module cache with go clean -modcache and download the module again.',
+      'Execute go mod tidy e go mod verify localmente e compare go.sum com um checkout limpo. Se um proxy retornou outro conteúdo, limpe o cache com go clean -modcache e baixe o módulo novamente.'
+    ]
+  },
   // Never matches a line by itself: lint.js reads these reports, which span several lines.
   {id:'lint-error', match:/(?!)/, title:['Lint rule violated','Regra de lint violada'], hint:['Open the listed files and fix the code, or run the linter locally with its fix option and review the diff. Change the rule configuration only if the team agrees that the rule does not apply.','Abra os arquivos listados e corrija o código, ou execute o linter localmente com a opção de correção e revise o diff. Altere a configuração da regra somente se a equipe concordar que ela não se aplica.']},
   {id:'generic-error', match:/(?:^|\s)(?:error|fatal):|##\[error\]|Process completed with exit code [1-9]/i, title:['Unclassified failure signal','Sinal de falha não classificado'], hint:['Inspect the surrounding log. This fallback preserves evidence but cannot identify the underlying cause.','Inspecione o contexto do log. Esta regra preserva a evidência, mas não identifica a causa.']}
@@ -124,7 +173,17 @@ const codes = {
   'disk-full': /\b(ENOSPC)\b/i
 };
 
-const packageManagerHints = {
+const specificHints = {
+  'runner-stopped': [
+    [/lost communication|encountered an error/i, [
+      'GitHub lost the machine that ran this job. Check the CPU, memory and disk use of the last step, and on a self-hosted runner its service and network. If nothing stands out, run the job again.',
+      'O GitHub perdeu a máquina que executava este job. Verifique o uso de CPU, memória e disco da última etapa e, em um runner self-hosted, o serviço e a rede. Se nada se destacar, execute o job novamente.'
+    ]],
+    [/maximum execution time/i, [
+      'The job ran longer than its limit. Find the step that hung or became slow before you raise timeout-minutes or split the job.',
+      'O job passou do limite de tempo. Encontre a etapa que travou ou ficou lenta antes de aumentar timeout-minutes ou dividir o job.'
+    ]]
+  ],
   'lockfile-drift': [
     [/\bERR_PNPM_(?:OUTDATED_LOCKFILE|NO_LOCKFILE)\b|pnpm-lock\.yaml|\bpnpm\b/i, [
       'Run pnpm install locally with the CI pnpm version to generate or update pnpm-lock.yaml, review the diff, and commit it with package.json.',
@@ -151,8 +210,30 @@ const packageManagerHints = {
   ]
 };
 
+const dockerHints = [
+  [/\bexit code:?\s+137\b|\bOOMKilled\b|\bKilled process\b/i, [
+    'The container was likely killed for running out of memory (exit code 137). Check the memory limit of the runner or Docker host, the build step memory use, and retry after reducing concurrency or raising the limit.',
+    'O contêiner provavelmente foi encerrado por falta de memória (código de saída 137). Verifique o limite de memória do runner ou do host Docker, o uso de memória do passo de build e tente novamente reduzindo a concorrência ou ampliando o limite.'
+  ]],
+  [/^COPY failed: file not found\b|\b(?:COPY|ADD) failed:\s+file not found/i, [
+    'A COPY or ADD instruction could not find a file in the build context. Check the source path, the Dockerfile location and .dockerignore, then rebuild with the corrected context.',
+    'Uma instrução COPY ou ADD não encontrou um arquivo no contexto de build. Verifique o caminho de origem, a localização do Dockerfile e o .dockerignore e reconstrua com o contexto corrigido.'
+  ]],
+  [/no space left on device/i, [
+    'The runner or Docker storage ran out of disk space. Free space or prune unused images and build cache, then retry the build.',
+    'O runner ou o armazenamento Docker ficou sem espaço em disco. Libere espaço ou remova imagens e cache de build não usados e tente novamente.'
+  ]],
+  [/failed to solve:/i, [
+    'BuildKit could not solve the build. Inspect the failing Dockerfile instruction and the log lines just before this error, then reproduce that step locally.',
+    'O BuildKit não conseguiu resolver o build. Inspecione a instrução do Dockerfile que falhou e as linhas anteriores do log e reproduza esse passo localmente.'
+  ]]
+];
 export function hintFor(rule, line, locale) {
-  const specific = packageManagerHints[rule.id];
+  if (rule.id === 'docker-build') {
+    const match = dockerHints.find(([pattern]) => pattern.test(line));
+    if (match) return match[1][locale];
+  }
+  const specific = specificHints[rule.id];
   if (specific) {
     const match = specific.find(([pattern]) => pattern.test(line));
     if (match) return match[1][locale];

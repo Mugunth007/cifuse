@@ -54,7 +54,7 @@ async function loadWorkbench(options = {}) {
   const html = await readFile('site/index.html', 'utf8');
   const ids = [
     'language', 'log', 'files', 'log-drop-zone', 'baseline', 'baseline-log', 'baseline-drop-zone', 'baseline-files', 'clear-baseline', 'code-files',
-    'code-count', 'analyze', 'state', 'results', 'json', 'markdown', 'share', 'clear',
+    'code-count', 'analyze', 'state', 'results', 'json', 'markdown', 'copy-summary', 'share', 'clear',
     'sample', 'copy-command', 'export-status', 'sample-node', 'sample-npm', 'sample-typescript', 'sample-go', 'sample-pytest', 'sample-rust', 'sample-docker',
   ];
   const elements = new Map();
@@ -62,6 +62,9 @@ async function loadWorkbench(options = {}) {
   const dropHint = dropHintMatch ? createElement('span', '', {'data-i18n':'dropLogs'}) : null;
   if(dropHint)dropHint.innerHTML=dropHintMatch[1];
   const shareLabelMatch = html.match(/<button id="share" data-i18n="share">([^<]*)<\/button>/);
+  const copyLabelMatch = html.match(/<button id="copy-summary" data-i18n="copySummary">([^<]*)<\/button>/);
+  const copyEl = copyLabelMatch ? createElement('button', '', {'data-i18n':'copySummary'}) : null;
+  if(copyEl)copyEl.innerHTML=copyLabelMatch[1];
   const presetLabelMatch=html.match(/<[^>]+data-i18n="samplePresets"[^>]*>([^<]*)<\/[^>]+>/);
   const presetLabel=presetLabelMatch?createElement('span','',{'data-i18n':'samplePresets'}):null;
   if(presetLabel)presetLabel.innerHTML=presetLabelMatch[1];
@@ -83,7 +86,7 @@ async function loadWorkbench(options = {}) {
     querySelectorAll(selector) {
       if (selector !== '[data-i18n]') return [];
       const shareEl = elements.get('share');
-      return [dropHint, presetLabel, shareEl].filter(Boolean);
+      return [dropHint, presetLabel, copyEl, shareEl].filter(Boolean);
     },
     createElement(tag) {
       const el = createElement(tag);
@@ -96,9 +99,11 @@ async function loadWorkbench(options = {}) {
     if ((id === 'export-status' || id.startsWith('sample-')) && !html.includes('id="'+id+'"')) continue;
     const el = createElement(id === 'log' ? 'textarea' : 'div', id);
     if (id === 'share' && shareLabelMatch) { el.dataset.i18n='share'; el.innerHTML=shareLabelMatch[1]; }
+    if (id === 'copy-summary' && copyLabelMatch) { el.dataset.i18n='copySummary'; el.innerHTML=copyLabelMatch[1]; copyEl.ownerDocument=doc; }
     el.ownerDocument = doc;
     elements.set(id, el);
   }
+  if(copyEl && elements.has('copy-summary')) elements.set('copy-summary', copyEl);
   const exportsEl = createElement('div', '', {class: 'exports', ...(html.includes('class="exports" hidden') ? {hidden: ''} : {})});
   exportsEl.ownerDocument = doc;
 
@@ -1133,4 +1138,68 @@ test('workbench shortcuts navigate visible groups, focus search and clear both f
   assert.equal(groups().length, 1);
   await elements.get('language').onclick();
   assert.equal(results.children.find(el => el.className === 'group-search').getAttribute('aria-label'), 'Filtrar grupos de falhas');
+});
+
+test('editing the analyzed log removes the old groups until the next analysis', async t => {
+  const wb = await loadWorkbench();
+  t.after(() => wb.cleanup());
+  const log = wb.elements.get('log');
+  const results = wb.elements.get('results');
+  const state = wb.elements.get('state');
+  const hasGroups = () => results.children.some(el => el.className === 'error-group');
+  await wb.elements.get('sample').onclick();
+  assert.ok(hasGroups());
+  log.value = 'ENOSPC';
+  log.oninput();
+  assert.equal(hasGroups(), false);
+  assert.equal(state.textContent, 'Ready');
+  assert.match(results.textContent, /Analyze log/);
+  await wb.elements.get('analyze').onclick();
+  assert.ok(hasGroups());
+  assert.equal(state.textContent, 'Analysis complete');
+});
+
+test('workbench copies a Markdown summary to the clipboard with localized feedback', async t => {
+  const copied = [];
+  const wb = await loadWorkbench({navigator: {clipboard: {writeText: async text => { copied.push(text); }}}});
+  t.after(() => wb.cleanup());
+  assert.match(wb.html, /<button id="copy-summary" data-i18n="copySummary">Copy summary<\/button>/);
+  const btn = wb.elements.get('copy-summary');
+  const statusEl = wb.elements.get('export-status');
+  const resultsEl = wb.elements.get('results');
+
+  // Empty session: notice and focus, no clipboard write.
+  btn.focus();
+  await btn.onclick({currentTarget: btn});
+  assert.equal(copied.length, 0);
+  assert.equal(wb.doc.activeElement, btn);
+  assert.match(statusEl.textContent, /no report/i);
+
+  wb.elements.get('log').value = 'src/api.ts(1,2): error TS2322: Unexpected result';
+  await wb.elements.get('analyze').onclick();
+  const snapshot = resultsEl.children.slice();
+  await btn.onclick({currentTarget: btn});
+  assert.equal(copied.length, 1);
+  assert.match(copied[0], /^# CIFuse — failure report/);
+  assert.match(copied[0], /TS2322/);
+  assert.equal(wb.doc.activeElement, btn);
+  assert.match(statusEl.textContent, /summary copied to clipboard/i);
+  assert.deepEqual(resultsEl.children, snapshot);
+
+  // Localized label and status in PT-BR.
+  await wb.elements.get('language').onclick();
+  assert.equal(btn.innerHTML, 'Copiar resumo');
+  await btn.onclick({currentTarget: btn});
+  assert.equal(copied.length, 2);
+  assert.match(statusEl.textContent, /resumo em markdown copiado/i);
+
+  // Clipboard API unavailable: message, focus kept, nothing thrown.
+  const denied = await loadWorkbench({navigator: {}});
+  t.after(() => denied.cleanup());
+  denied.elements.get('log').value = 'src/api.ts(1,2): error TS2322: Unexpected result';
+  await denied.elements.get('analyze').onclick();
+  const dbtn = denied.elements.get('copy-summary');
+  await dbtn.onclick({currentTarget: dbtn});
+  assert.equal(denied.doc.activeElement, dbtn);
+  assert.match(denied.elements.get('export-status').textContent, /could not copy the summary/i);
 });

@@ -70,3 +70,9 @@ test('a baseline that stored a Clippy error as generic still matches', () => {
   const {summary} = scan(text, {baseline});
   assert.deepEqual([summary.new, summary.resolved, summary.unchanged], [0, 0, 1]);
 });
+
+test('a failed cargo test summary is reported only when no failed test was listed', () => {
+  assert.deepEqual(groups(scan('test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s')),
+    [['test-failure', 1, ['build.log']]]);
+  assert.equal(scan('test result: ok. 3 passed; 0 failed; finished in 0.01s').findings.length, 0);
+});
