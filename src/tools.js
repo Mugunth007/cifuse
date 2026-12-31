@@ -2,7 +2,7 @@
 export const tools = [
   ['Maven', /\.java$/i, /\bmaven\b|\.java\b|^\[ERROR\] (?:COMPILATION|Failed to)/i],
   ['Cargo', /\.rs$/i, /\berror\[E\d{4}\]|\.rs\b|\bcargo\b|^thread '.*' (?:\(\d+\) )?panicked at/i],
-  ['Python', /\.py$/i, /\.py\b|\b(?:mypy|pyright|pytest|pip)\b|ModuleNotFoundError|No module named|ResolutionImpossible/i],
+  ['Python', /\.pyi?$/i, /\.py\b|\b(?:mypy|pyright|pytest|pip)\b|ModuleNotFoundError|No module named|ResolutionImpossible/i],
   ['Go', /(?:\.go|(?:^|\/)go\.(?:mod|sum))$/i, /^--- FAIL: |\.go\b|\bgo(?: (?:build|test|vet|mod)|\.(?:mod|sum))\b/],
   ['Node', /\.[cm]?[jt]sx?$/i, /\bTS\d{4,5}\b|\b(?:npm|pnpm|yarn|node)\b|ERESOLVE|ERR_[A-Z]|\bYN0028\b|\.[cm]?[jt]sx?\b|Cannot find (?:module|package)|JavaScript heap/i],
 ];

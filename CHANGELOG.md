@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Group Ruff and Flake8 errors by rule with the affected files.
 - Add a Copy summary button to the Workbench that copies the Markdown report to the clipboard, with EN and PT-BR feedback (#146).
 - Tell a stopped job, a lost runner and an API rate limit apart from errors in the code (#137).
 - Detect Yarn (`YN0028`, `--frozen-lockfile`) and pnpm (`ERR_PNPM_NO_LOCKFILE`, `ERR_PNPM_PEER_DEP_ISSUES`) install/lockfile failures and provide package-manager-specific hints for npm, Yarn and pnpm (#86).
