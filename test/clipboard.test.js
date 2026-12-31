@@ -35,6 +35,10 @@ test('clipboard copies shared Markdown without changing stdout or threshold', {s
   assert.equal((await readFile(captured,'utf8'))+'\n',redacted.stdout);
   assert.match(redacted.stdout,/REDACTED/);
   assert.doesNotMatch(redacted.stdout,/dev@example\.com/);
+  const collapsible=run('--format','markdown','--copy');
+  assert.equal(collapsible.status,0,collapsible.stderr);
+  assert.match(collapsible.stdout,/<details>/);
+  assert.equal((await readFile(captured,'utf8'))+'\n',collapsible.stdout);
   run('--copy');
   const attempts=await readFile(calls,'utf8');
   assert.match(attempts,/-selection clipboard/);
