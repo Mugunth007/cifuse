@@ -5,7 +5,7 @@ const biomeRule = /(?:^|\s)(lint\/[\w/-]+)\s/;
 const pythonFile = String.raw`((?:[A-Za-z]:)?[^:\r\n]+\.pyi?):(\d+):(\d+)`;
 const pythonRow = new RegExp(`^${pythonFile}: (.+)$`);
 const ruffPlace = new RegExp(`^--> ${pythonFile}$`);
-const pythonError = /^([A-Z]{1,6}\d{1,4}(?!:)|invalid-syntax):? (?:\[\*\] )?(\S.*)$/;
+const pythonError = /^([A-Z]{1,6}\d{1,4}(?!:)|invalid-syntax|SyntaxError):? (?:\[\*\] )?(\S.*)$/;
 
 const normalize = path => path.replaceAll('\\', '/').replace(/^\.\//, '');
 

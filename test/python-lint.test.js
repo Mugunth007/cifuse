@@ -37,6 +37,16 @@ test('Flake8 errors are grouped by rule, and its statistics are not counted agai
   ]);
 });
 
+test('syntax errors of older Ruff versions are read', () => {
+  assert.deepEqual(groups(scan([
+    'shop/broken.py:1:12: E999 SyntaxError: Expected a parameter or the end of the parameter list',
+    "shop/broken.py:1:13: SyntaxError: Expected ')', found newline"
+  ].join('\n'))), [
+    ['E999', 1, ['shop/broken.py']],
+    ['SyntaxError', 1, ['shop/broken.py']]
+  ]);
+});
+
 test('evidence names the file, position, rule and message without the fix marker', () => {
   const expected = 'shop/cart.py:1:8 F401: `os` imported but unused';
   assert.equal(scan(row).findings[0].evidence, expected);
