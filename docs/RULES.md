@@ -8,6 +8,7 @@
 | type-error | TS2322, Rust error[E0308], Clippy lints |
 | maven-compilation | `[ERROR] COMPILATION ERROR`, Maven compiler goal with `Compilation failure`. A `BUILD FAILURE` footer alone provides no compiler evidence. |
 | cpp-compilation | `src/a.cpp:3:5: error: …` from GCC or Clang, `undefined reference to …`, `ld: cannot find -lfoo` |
+| dart-compilation | `dart analyze` / `flutter analyze` `error • … • lib/app.dart:12:5 • code` and `flutter build` `lib/app.dart:12:5: Error: …` |
 | dotnet-compilation | `src/Cart.cs(10,17): error CS0103: …` from `dotnet build` or `dotnet test` |
 | e2e-failure | Numbered Playwright/Cypress assertion or timeout failure with its spec and test title |
 | bundler-error | esbuild `✘ [ERROR] Unexpected ";"` with its source position, webpack `Module parse failed: …` below `ERROR in ./src/a.js`, Vite `error during build:` with a source file |
@@ -116,3 +117,9 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 - `mix compile` errors (`** (CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError) lib/file.ex:line:col: …`, the Elixir 1.15+ `… found on lib/file.ex:line:col:` headers and `error: …` blocks ending in `└─ lib/file.ex:line:col`) use `elixir-compile-error`, grouped by message and affected `.ex`/`.exs` files.
 - ExUnit failure headers (`1) test name (Module)`, `doctest …`) followed by `test/file_test.exs:line` use `test-failure` grouped by test file. The first message line (an assertion or `** (Exception)`) is kept and the repeated `code:` line is not counted twice.
+
+## Dart and Flutter coverage
+
+- `dart analyze` and `flutter analyze` `error • … • lib/file.dart:line:col • rule_code` lines (and `-`-separated Windows/ASCII equivalents) use `dart-compilation` grouped by analyzer code (`argument_type_not_assignable`, `undefined_identifier`, `uri_does_not_exist`, etc.) and affected `.dart` files. `warning` and `info` lines are skipped.
+- `flutter build` and `dart compile` compiler errors (`lib/file.dart:line:col: Error: …`) use `dart-compilation` grouped by file.
+- `flutter test` and `dart test` failing test blocks (`00:02 +1 -1: test/file_test.dart: test name [E]` and `FAILED:` blocks with a `.dart` path or stack frame) use `test-failure` grouped by test file, preserving the first assertion or exception message and skipping the trailing `Some tests failed.` summary line. Non-Dart `FAILED:` lines are not matched.

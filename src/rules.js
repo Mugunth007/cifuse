@@ -67,6 +67,16 @@ export const rules = [
     hint:['Check the reported resource and source line. Run terraform validate, then review a new plan before applying.',
       'Confira o recurso e a linha indicados. Execute terraform validate e revise um novo plano antes de aplicar.']},
   {id:'elixir-compile-error', match:/(?!)/, title:['Elixir compilation error','Erro de compilação Elixir'], hint:['Open the reported file and line, fix the compile or syntax error, then rerun mix compile.','Abra o arquivo e a linha informados, corrija o erro de compilação ou de sintaxe e execute mix compile novamente.']},
+  // Never matches a line by itself: dart.js reads dart/flutter analyzer and compiler diagnostics.
+  {
+    id:'dart-compilation',
+    match:/(?!)/,
+    title:['Dart / Flutter compilation or analysis failure','Falha de compilação ou análise Dart / Flutter'],
+    hint:[
+      'Inspect the reported Dart file, line and error code, then reproduce locally with dart analyze or flutter build using the same SDK version.',
+      'Inspecione o arquivo Dart, a linha e o código de erro informados e reproduza localmente com dart analyze ou flutter build usando a mesma versão do SDK.'
+    ]
+  },
   {id:'phpstan-analysis', match:/(?!)/, title:['PHPStan analysis failure','Falha de análise PHPStan'], hint:['Inspect the reported file and line, then rerun PHPStan with the same configuration and analysis level.','Examine o arquivo e a linha informados e execute o PHPStan novamente com a mesma configuração e nível de análise.']},
   // Never matches a line by itself: swift.js reads compiler diagnostics.
   {
