@@ -9,6 +9,8 @@
 | maven-compilation | `[ERROR] COMPILATION ERROR`, Maven compiler goal with `Compilation failure`. A `BUILD FAILURE` footer alone provides no compiler evidence. |
 | cpp-compilation | `src/a.cpp:3:5: error: …` from GCC or Clang, `undefined reference to …`, `ld: cannot find -lfoo` |
 | dotnet-compilation | `src/Cart.cs(10,17): error CS0103: …` from `dotnet build` or `dotnet test` |
+| zig-compilation | `src/main.zig:5:23: error: …` |
+| nim-compilation | `src/cart.nim(12, 10) Error: …` |
 | e2e-failure | Numbered Playwright/Cypress assertion or timeout failure with its spec and test title |
 | bundler-error | esbuild `✘ [ERROR] Unexpected ";"` with its source position, webpack `Module parse failed: …` below `ERROR in ./src/a.js`, Vite `error during build:` with a source file |
 | test-failure | AssertionError, FAIL test/path |
