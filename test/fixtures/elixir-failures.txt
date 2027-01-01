@@ -3,12 +3,12 @@ Compiling 3 files (.ex)
 
 == Compilation error in file lib/shop/cart.ex ==
 ** (CompileError) lib/shop/cart.ex:12: undefined function discount/1 (expected Shop.Cart to define such a function or for it to be imported, but none are available)
-    (elixir 1.15.7) src/elixir_locals.erl:120: :elixir_locals."-ensure_no_undefined_local/3-lc$^0/1-0-"/2
+    (elixir 1.14.5) src/elixir_locals.erl:120: :elixir_locals."-ensure_no_undefined_local/3-lc$^0/1-0-"/2
     (stdlib 5.1) lists.erl:1342: :lists.foldl/3
 
 == Compilation error in file lib/shop/order.ex ==
 ** (SyntaxError) lib/shop/order.ex:7:12: unexpected token: )
-    (elixir 1.15.7) lib/kernel/parallel_compiler.ex:404: anonymous fn/5 in Kernel.ParallelCompiler.spawn_workers/8
+    (elixir 1.14.5) lib/kernel/parallel_compiler.ex:404: anonymous fn/5 in Kernel.ParallelCompiler.spawn_workers/8
 
 Running ExUnit with seed: 123456, max_cases: 8
 

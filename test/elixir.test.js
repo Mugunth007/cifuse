@@ -39,3 +39,31 @@ test('ExUnit signatures ignore moved lines', () => {
   const log = n => `  1) test adds (CartTest)\n     test/cart_test.exs:${n}\n     Assertion with == failed\n`;
   assert.equal(scan(log(5)).findings[0].signature, scan(log(50)).findings[0].signature);
 });
+
+const modern = readFileSync(new URL('./fixtures/elixir-1.15-failures.txt', import.meta.url), 'utf8');
+
+test('reads Elixir 1.15+ diagnostic blocks and syntax headers', () => {
+  const found = compile(scan(modern));
+  assert.deepEqual(found.map(f => f.evidence), [
+    'lib/shop/cart.ex:8:13 CompileError: undefined variable "discount"',
+    'lib/shop/order.ex:7:12 SyntaxError: unexpected token: [REDACTED]',
+    'lib/shop/item.ex:30:1 TokenMissingError: missing terminator: end (for "do" starting at line 1)',
+    'lib/shop/tax.ex:5:3 MismatchedDelimiterError: unexpected token: [REDACTED]'
+  ]);
+});
+
+test('reports each 1.15+ header form without a message line', () => {
+  for (const kind of [['SyntaxError', 'invalid syntax found on'], ['TokenMissingError', 'token missing on'],
+    ['MismatchedDelimiterError', 'mismatched delimiter found on']]) {
+    const found = compile(scan(`** (${kind[0]}) ${kind[1]} lib/x.ex:7:12:`));
+    assert.equal(found.length, 1);
+    assert.match(found[0].evidence, new RegExp(`^lib/x\\.ex:7:12 ${kind[0]}`));
+  }
+});
+
+test('does not report error blocks from other languages', () => {
+  const rust = 'error[E0425]: cannot find value `x`\n --> src/x.rs:12:5\n';
+  const ts = 'error: Unexpected token\n  │\n  └─ src/x.rs:12:5\nerror TS2304: Cannot find name\n  └─ src/app.ts:3:1';
+  assert.equal(compile(scan(rust)).length, 0);
+  assert.equal(compile(scan(ts)).length, 0);
+});

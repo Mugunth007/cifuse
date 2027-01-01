@@ -1,5 +1,7 @@
 const annotation = /^##\[error\]\s*/;
-const compileLine = /^\*\* \((CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError)\) ((?:[A-Za-z]:)?[^\s:]+\.exs?)(?::(\d+)(?::(\d+))?)?:? (\S.*)$/;
+const compileLine = /^\*\* \((CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError)\) (?:(?:invalid syntax found|token missing|mismatched delimiter found) on )?((?:[A-Za-z]:)?[^\s:]+\.exs?)(?::(\d+)(?::(\d+))?)?:?(?: (\S.*))?$/;
+const errorLine = /^error: (\S.*)$/;
+const errorSite = /^└─ ((?:[A-Za-z]:)?[^\s:]+\.exs?):(\d+)(?::(\d+))?(?::\s.*)?$/;
 const header = /^\d+\) ((?:test|doctest|property) .+ \([A-Z][\w.]*\))$/;
 const location = /^((?:[A-Za-z]:)?[^\s:]+\.exs?):(\d+)$/;
 const exception = /^\*\* \(([A-Z][\w.]*)\) (\S.*)$/;
@@ -12,15 +14,50 @@ export function elixirReader(all, {clean, stream, classify, signatureFor, rules}
   const results = new Map();
   const compileRule = rules.find(rule => rule.id === 'elixir-compile-error');
   const testRule = rules.find(rule => rule.id === 'test-failure');
+  const known = new Map();
   const lineAt = i => i >= 0 && i < all.length ? clean(all[i]).replace(annotation, '') : '';
   for (let i = 0; i < all.length; i++) {
     const raw = lineAt(i);
     const build = compileLine.exec(raw);
     if (build) {
       const path = normalize(build[2]), place = path + (build[3] ? ':' + build[3] + (build[4] ? ':' + build[4] : '') : '');
-      const detail = `${build[1]}: ${build[5]}`;
-      results.set(i, {rule: compileRule, code: null, path,
-        evidence: `${place} ${detail}`, signature: signatureFor(`${compileRule.id}:${path}`, detail)});
+      const prefix = stream(all[i]);
+      let message = build[5], messageIndex;
+      if (!build[3] && /^cannot compile\b/.test(message) && known.has(prefix + path)) {
+        results.set(i, {duplicateOf: known.get(prefix + path)});
+        continue;
+      }
+      if (build[3] && !message) {
+        // Elixir 1.15+ prints the message on the next `error:` line.
+        for (let j = i + 1; j < Math.min(i + 7, all.length) && stream(all[j]) === prefix; j++) {
+          const next = errorLine.exec(lineAt(j));
+          if (next) { message = next[1]; messageIndex = j; break; }
+        }
+      }
+      const detail = `${build[1]}: ${message ?? build[0].replace(/^.*?\) /, '').replace(/ on .*$/, '')}`;
+      const finding = {rule: compileRule, code: null, path,
+        evidence: `${place} ${detail}`, signature: signatureFor(`${compileRule.id}:${path}`, detail)};
+      results.set(i, finding);
+      if (messageIndex !== undefined) results.set(messageIndex, {duplicateOf: finding});
+      known.set(prefix + path, finding);
+      continue;
+    }
+    const diagnostic = errorLine.exec(raw);
+    if (diagnostic && !results.has(i)) {
+      const prefix = stream(all[i]);
+      for (let j = i + 1; j < Math.min(i + 13, all.length) && stream(all[j]) === prefix; j++) {
+        const detail = lineAt(j);
+        if (errorLine.test(detail) || detail.startsWith('**')) break;
+        const site = errorSite.exec(detail);
+        if (!site) continue;
+        const path = normalize(site[1]), text = `CompileError: ${diagnostic[1]}`;
+        const finding = {rule: compileRule, code: null, path,
+          evidence: `${path}:${site[2]}${site[3] ? ':' + site[3] : ''} ${text}`,
+          signature: signatureFor(`${compileRule.id}:${path}`, text)};
+        results.set(i, finding);
+        known.set(prefix + path, finding);
+        break;
+      }
       continue;
     }
     const name = header.exec(raw);
