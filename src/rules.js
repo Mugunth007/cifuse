@@ -67,6 +67,27 @@ export const rules = [
     hint:['Check the reported resource and source line. Run terraform validate, then review a new plan before applying.',
       'Confira o recurso e a linha indicados. Execute terraform validate e revise um novo plano antes de aplicar.']},
   {id:'elixir-compile-error', match:/(?!)/, title:['Elixir compilation error','Erro de compilação Elixir'], hint:['Open the reported file and line, fix the compile or syntax error, then rerun mix compile.','Abra o arquivo e a linha informados, corrija o erro de compilação ou de sintaxe e execute mix compile novamente.']},
+  // Neither matches a line by itself: zig-nim.js reads both compilers.
+  {id:'zig-compilation', match:/(?!)/, title:['Zig compilation failure','Falha de compilação Zig'],
+    hint:['Open the reported file and line and fix the first error, then rerun zig build. The language changes between releases, so use the same Zig version as CI.',
+      'Abra o arquivo e a linha indicados, corrija o primeiro erro e execute zig build novamente. A linguagem muda entre versões, portanto use a mesma versão do Zig do CI.']},
+  {id:'nim-compilation', match:/(?!)/, title:['Nim compilation failure','Falha de compilação Nim'],
+    hint:['Open the reported file and line and fix the error, then run nim check on that file. For a type mismatch, compare the argument types with the candidates below the error.',
+      'Abra o arquivo e a linha indicados, corrija o erro e execute nim check nesse arquivo. Em um type mismatch, compare os tipos dos argumentos com os candidatos listados abaixo do erro.']},
+  // Never matches a line by itself: dart.js reads dart/flutter analyzer and compiler diagnostics.
+  {
+    id:'dart-compilation',
+    match:/(?!)/,
+    title:['Dart / Flutter compilation or analysis failure','Falha de compilação ou análise Dart / Flutter'],
+    hint:[
+      'Inspect the reported Dart file, line and error code, then reproduce locally with dart analyze or flutter build using the same SDK version.',
+      'Inspecione o arquivo Dart, a linha e o código de erro informados e reproduza localmente com dart analyze ou flutter build usando a mesma versão do SDK.'
+    ]
+  },
+  // Never matches a line by itself: workflow.js reads the errors of workflow and action files.
+  {id:'workflow-error', match:/(?!)/, title:['Invalid GitHub Actions workflow','Workflow do GitHub Actions inválido'],
+    hint:["Open the workflow at the reported line. Contexts such as secrets, env and steps exist only in some places, and an unexpected empty value usually comes from an expression that returned nothing.",
+      'Abra o workflow na linha indicada. Contextos como secrets, env e steps só existem em alguns lugares, e um valor vazio inesperado geralmente vem de uma expressão que não retornou nada.']},
   {id:'phpstan-analysis', match:/(?!)/, title:['PHPStan analysis failure','Falha de análise PHPStan'], hint:['Inspect the reported file and line, then rerun PHPStan with the same configuration and analysis level.','Examine o arquivo e a linha informados e execute o PHPStan novamente com a mesma configuração e nível de análise.']},
   // Never matches a line by itself: swift.js reads compiler diagnostics.
   {

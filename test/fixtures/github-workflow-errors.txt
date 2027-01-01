@@ -1,0 +1,14 @@
+Invalid workflow file: .github/workflows/deploy.yml#L1
+(Line: 59, Col: 13): Unrecognized named-value: 'secrets'. Located at position 1 within expression: secrets.DEPLOY_KEY != '', (Line: 75, Col: 13): Unrecognized named-value: 'secrets'. Located at position 1 within expression: secrets.DEPLOY_KEY != ''
+
+Invalid workflow file: .github/workflows/login.yml#L34
+The workflow is not valid. .github/workflows/login.yml (Line: 34, Col: 13): Unrecognized named-value: 'secrets'. Located at position 1 within expression: secrets.LOGIN != '' .github/workflows/login.yml (Line: 41, Col: 19): Unexpected value 'true'
+
+Invalid workflow file: .github/workflows/release.yml#L63
+The workflow is not valid. .github/workflows/release.yml (Line: 63, Col: 3): Error calling workflow 'acme/tools/.github/workflows/publish.yaml@v2'. The nested job 'build' is requesting 'packages: write', but is only allowed 'packages: read'.
+
+Invalid workflow file: .github/workflows/module.yml#L20
+The workflow is not valid. In .github/workflows/module.yml (Line: 20, Col: 11): Error from called workflow acme/tools/.github/workflows/call-module.yml@v0 (Line: 87, Col: 14): Exceeded max expression length 21000
+
+Invalid workflow file: .github/workflows/milestone.yml#L100
+You have an error in your yaml syntax on line 100

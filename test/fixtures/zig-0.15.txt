@@ -1,0 +1,123 @@
+$ zig build
+install
++- install shop
+   +- compile exe shop Debug native 2 errors
+src/price.zig:2:20: error: use of undeclared identifier 'unit'
+    return count * unit;
+                   ^~~~
+src/main.zig:5:23: error: expected type 'u8', found '*const [5:0]u8'
+    const count: u8 = "three";
+                      ^~~~~~~
+referenced by:
+    callMain [inlined]: /opt/zig/lib/std/start.zig:618:22
+    WinStartup: /opt/zig/lib/std/start.zig:443:53
+    2 reference(s) hidden; use '-freference-trace=4' to see all references
+error: the following command failed with 2 compilation errors:
+"/opt/zig/zig" build-exe "-Mroot=/work/shop/src/main.zig" --cache-dir .zig-cache --global-cache-dir "/home/ci/.cache/zig" --name shop --zig-lib-dir "/opt/zig/lib/" --listen=-
+
+Build Summary: 0/3 steps succeeded; 1 failed
+install transitive failure
++- install shop transitive failure
+   +- compile exe shop Debug native 2 errors
+
+error: the following build command failed with exit code 1:
+.zig-cache/o/e451a8/build /opt/zig/zig /opt/zig/lib /work/shop .zig-cache /home/ci/.cache/zig --seed 0xf3b3b996 -Zca28d5cffecff045
+$ zig build test
+test
++- run test 1/3 passed, 2 failed
+error: 'cart.test.adds two prices' failed: expected 3, found 4
+/opt/zig/lib/std/testing.zig:110:17: 0x7ff7d2af1053 in expectEqualInner__anon_455 (test)
+                return error.TestExpectedEqual;
+                ^
+/work/shop/src/cart.zig:8:5: 0x7ff7d2af1134 in test.adds two prices (test)
+    try std.testing.expectEqual(@as(u32, 3), add(1, 2));
+    ^
+error: 'cart.test.reads the cart' failed: error: retrying
+/work/shop/src/cart.zig:13:5: 0x7ff7d2b5b91b in test.reads the cart (test)
+    return error.CartMissing;
+    ^
+error: while executing test 'cart.test.starts empty', the following test command failed:
+".zig-cache/o/e2d86a/test" "--cache-dir=.zig-cache" --seed=0xe05c8585 --listen=-
+
+Build Summary: 1/3 steps succeeded; 1 failed; 1/3 tests passed; 2 failed
+test transitive failure
++- run test 1/3 passed, 2 failed
+
+error: the following build command failed with exit code 1:
+.zig-cache/o/e451a8/build /opt/zig/zig /opt/zig/lib /work/shop .zig-cache /home/ci/.cache/zig --seed 0xe05c8585 -Z5b7ec5514c4fc1ab test
+$ zig test src/cart.zig
+1/3 cart.test.adds two prices...expected 3, found 4
+FAIL (TestExpectedEqual)
+/opt/zig/lib/std/testing.zig:110:17: 0x7ff7d2af1053 in expectEqualInner__anon_455 (test)
+                return error.TestExpectedEqual;
+                ^
+/work/shop/src/cart.zig:8:5: 0x7ff7d2af1134 in test.adds two prices (test)
+    try std.testing.expectEqual(@as(u32, 3), add(1, 2));
+    ^
+2/3 cart.test.reads the cart...error: retrying
+FAIL (CartMissing)
+/work/shop/src/cart.zig:13:5: 0x7ff7d2b5b91b in test.reads the cart (test)
+    return error.CartMissing;
+    ^
+3/3 cart.test.starts empty...OK
+1 passed; 0 skipped; 2 failed.
+error: the following test command failed with exit code 1:
+.zig-cache/o/e2d86a/test --seed=0x6b2f8508
+$ zig build test
+test
++- run test 1/2 passed, 1 failed
+    try std.testing.expect(1 == 2);
+    ^
+thread 24328 panic: index out of bounds: index 2, len 2
+/work/shop/src/cart.zig:11:52: 0x7ff74f3211c8 in test.picks a price (test)
+    try std.testing.expectEqual(@as(u32, 2), prices[index]);
+                                                   ^
+/opt/zig/lib/compiler/test_runner.zig:130:29: 0x7ff74f3a12a4 in mainServer (test)
+                test_fn.func() catch |err| switch (err) {
+                            ^
+/opt/zig/lib/compiler/test_runner.zig:64:26: 0x7ff74f39ed57 in main (test)
+        return mainServer() catch @panic("internal test runner failure");
+                         ^
+/opt/zig/lib/std/start.zig:443:53: 0x7ff74f39e82c in WinStartup (test)
+    std.os.windows.ntdll.RtlExitUserProcess(callMain());
+                                                    ^
+???:?:?: 0x7ffc0cccdda6 in ??? (KERNEL32.DLL)
+???:?:?: 0x7ffc0e019c6b in ??? (ntdll.dll)
+error: 'cart.test.adds two prices' failed: /opt/zig/lib/std/testing.zig:607:14: 0x7ff74f32102f in expect (test)
+    if (!ok) return error.TestUnexpectedResult;
+             ^
+/work/shop/src/cart.zig:4:5: 0x7ff74f3210c7 in test.adds two prices (test)
+error: while executing test 'cart.test.picks a price', the following command exited with code 3 (expected exited with code 0):
+".zig-cache/o/648701/test" "--cache-dir=.zig-cache" --seed=0x2da05eb6 --listen=-
+
+Build Summary: 1/3 steps succeeded; 1 failed; 1/2 tests passed; 1 failed
+test transitive failure
++- run test 1/2 passed, 1 failed
+
+error: the following build command failed with exit code 1:
+.zig-cache/o/e451a8/build /opt/zig/zig /opt/zig/lib /work/shop .zig-cache /home/ci/.cache/zig --seed 0x2da05eb6 -Z6839ec98bbb5de89 test
+$ zig test src/cart.zig
+1/2 cart.test.adds two prices...FAIL (TestUnexpectedResult)
+/opt/zig/lib/std/testing.zig:607:14: 0x7ff74f32102f in expect (test)
+    if (!ok) return error.TestUnexpectedResult;
+             ^
+/work/shop/src/cart.zig:4:5: 0x7ff74f3210c7 in test.adds two prices (test)
+    try std.testing.expect(1 == 2);
+    ^
+2/2 cart.test.picks a price...thread 7660 panic: index out of bounds: index 2, len 2
+/work/shop/src/cart.zig:11:52: 0x7ff74f3211c8 in test.picks a price (test)
+    try std.testing.expectEqual(@as(u32, 2), prices[index]);
+                                                   ^
+/opt/zig/lib/compiler/test_runner.zig:218:25: 0x7ff74f3a3b6c in mainTerminal (test)
+        if (test_fn.func()) |_| {
+                        ^
+/opt/zig/lib/compiler/test_runner.zig:66:28: 0x7ff74f39ed68 in main (test)
+        return mainTerminal();
+                           ^
+/opt/zig/lib/std/start.zig:443:53: 0x7ff74f39e82c in WinStartup (test)
+    std.os.windows.ntdll.RtlExitUserProcess(callMain());
+                                                    ^
+???:?:?: 0x7ffc0cccdda6 in ??? (KERNEL32.DLL)
+???:?:?: 0x7ffc0e019c6b in ??? (ntdll.dll)
+error: the following test command failed with exit code 3:
+.zig-cache/o/648701/test --seed=0xeef0e5b1

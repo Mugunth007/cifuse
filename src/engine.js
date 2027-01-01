@@ -1,6 +1,7 @@
 import {errorCode, hintFor, rules} from './rules.js';
 import {sourceLocations} from './locations.js';
 import {lintReader} from './lint.js';
+import {shellReader} from './shell.js';
 import {dockerReader} from './docker.js';
 import {pytestReader} from './pytest.js';
 import {pythonReader} from './python.js';
@@ -17,6 +18,9 @@ import {helmDiagnostic} from './helm.js';
 import {bundlerReader} from './bundler.js';
 import {rubyReader} from './ruby.js';
 import {elixirReader} from './elixir.js';
+import {zigNimReader} from './zig-nim.js';
+import {dartReader} from './dart.js';
+import {workflowReader} from './workflow.js';
 export const MAX_BYTES = 5 * 1024 * 1024;
 const bytes = value => new TextEncoder().encode(value).length;
 // Colours and cursor moves, then links and window titles with their text, then short
@@ -74,6 +78,8 @@ export const baselineMatches = report => matchedSignatures.get(report) ?? new Ma
 const dropTimestamp = text => text.replace(/^\d{4}-\d\d-\d\d[T ][\d:.]+Z?\s*/, '').trim();
 const cleanTimestamp = line => dropTimestamp(redact(line));
 const clean = line => cleanTimestamp(unwrap(line));
+// As clean, with the spaces at the start of the line.
+const indented = line => redact(unwrap(line)).replace(/^\d{4}-\d\d-\d\d[T ][\d:.]+Z? ?/, '');
 const signatureFor = (rule, cleanLine) =>
   rule + ':' + cleanLine.replace(/\b\d+(?:\.\d+)?(?:ms|s|m)?\b/g, '#').replace(/\s+/g, ' ').toLowerCase();
 
@@ -276,11 +282,11 @@ export function analyze(sources, {lang='en', baseline}={}) {
     if(logFile.length>4096||source.text.includes('\0')||/^PK(?:\x03\x04|\x05\x06|\x07\x08)/.test(source.text))throw Error('Expected a UTF-8 text log');
     const all=source.text.split(/\r?\n/,100001-lines); lines+=all.length;
     if(lines>100000||all.some(line=>line.length>16384))throw Error('Log exceeds line limits');
-    const readLint=lintReader(all,clean), tests=pytestReader(all,{clean,classify,signatureFor,rules}), python=pythonReader(all,{clean,classify,signatureFor,rules});
+    const readLint=lintReader(all,clean), readShell=shellReader(all,{clean,text:indented,stream:raw=>ghColumns.exec(raw)?.[0]??''}), tests=pytestReader(all,{clean,classify,signatureFor,rules}), python=pythonReader(all,{clean,classify,signatureFor,rules});
     const e2e=e2eReader(all,{clean,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0] ?? ''});
     const readGo=goReader(all,clean), goPackages=new Map();
 const blocks={clean,classify,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0]??''};
-const php=phpReader(all,blocks), dotnet=dotnetReader(all,blocks), jsTests=jsTestReader(all,blocks), terraform=terraformReader(all,blocks), bundler=bundlerReader(all,blocks), ruby=rubyReader(all,blocks), elixir=elixirReader(all,blocks);
+const php=phpReader(all,blocks), dotnet=dotnetReader(all,blocks), jsTests=jsTestReader(all,blocks), terraform=terraformReader(all,blocks), bundler=bundlerReader(all,blocks), ruby=rubyReader(all,blocks), elixir=elixirReader(all,blocks), zigNim=zigNimReader(all,blocks), dart=dartReader(all,blocks), workflow=workflowReader(all,blocks);
 let readDocker=dockerReader(), readKotlin=kotlinReader(), readCpp=cppReader(), readSwift=swiftReader(), dockerStream='', yarnLockfileKey;
     for (let i=0;i<all.length;i++) {
       const raw=all[i], prefix=ghColumns.exec(raw)?.[0] ?? '', unwrapped=unwrap(raw);
@@ -304,7 +310,9 @@ let readDocker=dockerReader(), readKotlin=kotlinReader(), readCpp=cppReader(), r
           }
         }
       }
+      const shell=readShell(line,i);
       let lint=readLint(line,i);
+      if(shell)lint=shell;
       const go=lint?undefined:readGo(line,i);
       if(outcome?.outcome==='passed')continue;
       let {rule,code}=classify(line);
@@ -315,7 +323,7 @@ let readDocker=dockerReader(), readKotlin=kotlinReader(), readCpp=cppReader(), r
         yarnLockfileKey=undefined;
         continue;
       }
-      const dockerLine=readDocker(line), blockLine=php.get(i)??dotnet.get(i)??jsTests.get(i)??ruby.get(i)??elixir.get(i), test=tests.get(i)??python.get(i)??e2e.get(i)??terraform.get(i)??((!rule||broadRules.includes(rule.id))?blockLine:undefined)??((!rule||broadRules.includes(rule.id)||rule.id==='missing-module')?bundler.get(i):undefined);
+      const dockerLine=readDocker(line), blockLine=php.get(i)??dotnet.get(i)??jsTests.get(i)??ruby.get(i)??elixir.get(i)??zigNim.get(i)??dart.get(i)??workflow.get(i), test=tests.get(i)??python.get(i)??e2e.get(i)??terraform.get(i)??((!rule||broadRules.includes(rule.id))?blockLine:undefined)??((!rule||broadRules.includes(rule.id)||rule.id==='missing-module')?bundler.get(i):undefined);
       if(test?.total)continue;
       if(test?.duplicateOf){
         // Older baselines hold a signature for each of these lines.
@@ -347,7 +355,7 @@ if(swift?.path){swift.path=redact(swift.path);swift.evidence=redact(swift.eviden
           helm.evidence = helm.detail;
         }
       }
-      if(docker?.skip || lint?.warning)continue;
+      if(docker?.skip || lint?.skip || lint?.warning)continue;
       if(docker){rule=dockerRule;code=docker.code===null?null:'Docker exit '+docker.code;lint=undefined;}
 
       // A parsing error names no lint rule, so a more specific diagnosis wins.
@@ -640,6 +648,13 @@ export function csv(report, {top} = {}) {
     }
   }
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+}
+/** One compact JSON object per error group and line, as in errorGroups of the JSON report. */
+export function ndjson(report, {top} = {}) {
+  // JSON allows U+2028 and U+2029 unescaped, but some line readers split on them.
+  return limitGroups(report.errorGroups, top).groups
+    .map(group => JSON.stringify(group).replace(/[\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16)))
+    .join('\n');
 }
 export function annotations(report, {top} = {}) {
   const pt = report.lang === 'pt-BR';

@@ -1,0 +1,54 @@
+
+In scripts/release.sh line 3:
+if [ -z $version ]; then
+        ^------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+if [ -z "$version" ]; then
+
+
+In scripts/release.sh line 4:
+  echo error: $version is not a release
+              ^------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+  echo error: "$version" is not a release
+
+
+In scripts/release.sh line 7:
+cd dist
+^-----^ SC2164 (warning): Use 'cd ... || exit' or 'cd ... || return' in case cd fails.
+
+Did you mean:
+cd dist || exit
+
+
+In scripts/release.sh line 8:
+for f in $(ls *.tar.gz); do
+         ^------------^ SC2045 (error): Iterating over ls output is fragile. Use globs.
+              ^-- SC2035 (info): Use ./*glob* or -- *glob* so names with dashes won't become options.
+
+
+In scripts/release.sh line 9:
+  cp $f /srv/releases
+     ^-- SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+  cp "$f" /srv/releases
+
+
+In scripts/backup.sh line 2:
+if [ -n "$1" ]; then
+^-- SC1046 (error): Couldn't find 'fi' for this 'if'.
+^-- SC1073 (error): Couldn't parse this if expression. Fix to allow more checks.
+
+
+In scripts/backup.sh line 4:
+
+^-- SC1047 (error): Expected 'fi' matching previously mentioned 'if'.
+^-- SC1072 (error): Expected 'fi'. Fix any mentioned problems and try again.
+
+For more information:
+  https://www.shellcheck.net/wiki/SC1046 -- Couldn't find 'fi' for this 'if'.
+  https://www.shellcheck.net/wiki/SC2045 -- Iterating over ls output is fragi...
+  https://www.shellcheck.net/wiki/SC2164 -- Use 'cd ... || exit' or 'cd ... |...

@@ -8,7 +8,11 @@
 | type-error | TS2322, Rust error[E0308], Clippy lints |
 | maven-compilation | `[ERROR] COMPILATION ERROR`, Maven compiler goal with `Compilation failure`. A `BUILD FAILURE` footer alone provides no compiler evidence. |
 | cpp-compilation | `src/a.cpp:3:5: error: …` from GCC or Clang, `undefined reference to …`, `ld: cannot find -lfoo` |
+| dart-compilation | `dart analyze` / `flutter analyze` `error • … • lib/app.dart:12:5 • code` and `flutter build` `lib/app.dart:12:5: Error: …` |
 | dotnet-compilation | `src/Cart.cs(10,17): error CS0103: …` from `dotnet build` or `dotnet test` |
+| zig-compilation | `src/main.zig:5:23: error: …` |
+| nim-compilation | `src/cart.nim(12, 10) Error: …` |
+| workflow-error | `.github/workflows/ci.yml (Line: 7, Col: 14): Unrecognized named-value: 'secret'…` from GitHub Actions |
 | e2e-failure | Numbered Playwright/Cypress assertion or timeout failure with its spec and test title |
 | bundler-error | esbuild `✘ [ERROR] Unexpected ";"` with its source position, webpack `Module parse failed: …` below `ERROR in ./src/a.js`, Vite `error during build:` with a source file |
 | test-failure | AssertionError, FAIL test/path |
@@ -26,7 +30,7 @@
 | go-compilation | `cart/cart.go:6:10: undefined: Discount` below `# package`, `FAIL package [build failed]` |
 | go-panic | `panic: …` or `fatal error: …` followed by a goroutine trace |
 | rust-panic | `thread 'name' panicked at src/lib.rs:4:5:` |
-| lint-error | ESLint `1:7  error  …  no-unused-vars` below its file, Biome `src/a.ts:1:7 lint/style/useConst`, RuboCop `app/order.rb:12:5: C: Style/StringLiterals: …`, Ruff and Flake8 `shop/cart.py:1:8: F401 …` |
+| lint-error | ESLint `1:7  error  …  no-unused-vars` below its file, Biome `src/a.ts:1:7 lint/style/useConst`, RuboCop `app/order.rb:12:5: C: Style/StringLiterals: …`, Ruff and Flake8 `shop/cart.py:1:8: F401 …`, ShellCheck `^-- SC2086 (info): …` below `In deploy.sh line 3:` or `deploy.sh:3:6: note: … [SC2086]`, shfmt `deploy.sh:5:1: …` and its diff |
 | generic-error | error:, fatal:, nonzero GitHub exit wrapper |
 
 Rules are evaluated in this order. Add a sanitized positive fixture, a negative example and both language messages when contributing a rule. Keep general wrapper failures visible: a final nonzero exit message may be useful even when a more specific diagnostic also appears.
@@ -92,10 +96,12 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 ## Lint coverage
 
-- ESLint's default `stylish` output, Biome's default output, RuboCop's default offense output, Ruff's `full` and `concise` output and Flake8's default output are read. Errors are grouped by rule, such as `no-unused-vars`, `lint/style/useConst`, `Style/StringLiterals` or `F401`.
+- ESLint's default `stylish` output, Biome's default output, RuboCop's default offense output, Ruff's `full` and `concise` output and Flake8's default output, ShellCheck's default (`tty`) and `gcc` output and shfmt's `-d` output are read. Errors are grouped by rule, such as `no-unused-vars`, `lint/style/useConst`, `Style/StringLiterals`, `F401` or `SC2086`.
 - An ESLint row counts only below the line with its file. A `Parsing error:` has no rule and uses `lint-error` without a code, unless a more specific rule such as `missing-module` matches. In a message of many lines, as from React Compiler rules, the rule is read from the last line.
 - Warnings are skipped for ESLint and Biome, also when the run fails because of `--max-warnings` or `--error-on-warnings`. For RuboCop, active `C`, `R`, `W`, `E` and `F` offenses are read (`[Correctable]` tags are stripped); `I` (Info) and `[Corrected]` lines are skipped.
 - Ruff and Flake8 errors need a `.py` or `.pyi` file. Ruff's `[*]` fix marker is not part of the message, so its `full` and `concise` output give the same signatures. Ruff reports syntax errors as `invalid-syntax`, and older versions as `SyntaxError` or `E999`. Flake8 statistics are not counted again. Notebooks, rule names from `ruff check --preview`, unformatted files from `ruff format --check` and other output formats, such as `grouped` or `pylint`, are not read by this rule.
+- ShellCheck exits with 1 for every severity it prints, so `info` and `style` findings are read like errors. Use its `--severity` option to leave them out of the job and the report. Both formats give the same signatures. The quoted line of the script and the suggested fix below `Did you mean:` are not read as output of the job. The `checkstyle`, `json`, `diff` and `quiet` formats are not read by this rule.
+- shfmt findings use the code `shfmt`, one per unformatted file or syntax error. The file needs a shell extension or none at all. The changed lines in its diff are skipped. `shfmt -l` alone prints only file names, which cannot be told apart from other output.
 - A baseline compares the file, rule and message, so a lint error that only moved to another line is not new. A baseline from an older version may have stored one generic signature for the same error in several files; those errors are reported as new once.
 
 
@@ -116,3 +122,21 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 - `mix compile` errors (`** (CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError) lib/file.ex:line:col: …`, the Elixir 1.15+ `… found on lib/file.ex:line:col:` headers and `error: …` blocks ending in `└─ lib/file.ex:line:col`) use `elixir-compile-error`, grouped by message and affected `.ex`/`.exs` files.
 - ExUnit failure headers (`1) test name (Module)`, `doctest …`) followed by `test/file_test.exs:line` use `test-failure` grouped by test file. The first message line (an assertion or `** (Exception)`) is kept and the repeated `code:` line is not counted twice.
+
+## Zig and Nim coverage
+
+- Zig compiler errors (`src/main.zig:5:23: error: …`) use `zig-compilation`, one per file and message. `note:` lines are skipped. An error inside the standard library keeps that path, since Zig hides most of the reference trace.
+- Failed Zig tests use `test-failure` with the name of the test, its first line of output and the returned error. The file is the first frame outside Zig's library. `zig build test` and `zig test` give the same signatures. A test that panics is read as well.
+- Lines that only repeat the failure, such as `error: 2 compilation errors`, `failed command: …`, `error: the following build command failed with exit code 1:` and `Build Summary: …`, are not counted when an error or test of that run was read. The reader was checked with the output of Zig 0.13, 0.15 and 0.17.
+- Nim compiler errors (`src/cart.nim(12, 10) Error: …`) use `nim-compilation`. For a `type mismatch`, the expression on the next line is part of the finding. Hints and warnings are skipped. Nim's `unittest` output is not read by this rule. The format comes from Nim's source and bug reports, not from a run of the compiler.
+## Dart and Flutter coverage
+
+- `dart analyze` and `flutter analyze` `error • … • lib/file.dart:line:col • rule_code` lines (and `-`-separated Windows/ASCII equivalents) use `dart-compilation` grouped by analyzer code (`argument_type_not_assignable`, `undefined_identifier`, `uri_does_not_exist`, etc.) and affected `.dart` files. `warning` and `info` lines are skipped.
+- `flutter build` and `dart compile` compiler errors (`lib/file.dart:line:col: Error: …`) use `dart-compilation` grouped by file.
+- `flutter test` and `dart test` failing test blocks (`00:02 +1 -1: test/file_test.dart: test name [E]` and `FAILED:` blocks with a `.dart` path or stack frame) use `test-failure` grouped by test file, preserving the first assertion or exception message and skipping the trailing `Some tests failed.` summary line. Non-Dart `FAILED:` lines are not matched.
+## GitHub Actions workflow coverage
+
+- Errors GitHub reports for a workflow file, or for the `action.yml` of an action, use `workflow-error`: `.github/workflows/ci.yml (Line: 7, Col: 14): Unrecognized named-value: 'secret'…`, `Unexpected value ''` and the others with such a position, and YAML syntax errors. They are read from the annotations on the page of a run, from runner logs and from the HTTP 422 answer to `gh workflow run`.
+- An annotation without a path of its own gets the file named in `Invalid workflow file: …` above it. That line alone is reported as well when no error follows.
+- Several errors on one line are one finding with every position. An error inside a reusable workflow belongs to the workflow that calls it, and the message names the other file.
+- What the runner repeats is not counted again: `The template is not valid. …` after the same error, `Failed to load …/action.yml` and its debug lines. Other files with the same position format, such as Azure Pipelines, are left to the general rules.
