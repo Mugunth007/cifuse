@@ -73,7 +73,7 @@ Acrescente `--quiet` em scripts que só precisam do código de saída, por exemp
 
 Com `--repo`, o CIFuse inclui o arquivo e a linha quando consegue verificar o local no código. Os diagnósticos sem verificação ainda aparecem como anotações do job.
 
-Experimente os exemplos de [GitLab CI](examples/.gitlab-ci.yml), [CircleCI](examples/.circleci/config.yml), [Azure Pipelines](examples/azure-pipelines.yml), [Bitbucket Pipelines](examples/bitbucket-pipelines.yml) e [Buildkite](examples/buildkite.yml) em uma cópia local do CIFuse. Todos usam `npx --offline --package=.` para executar a CLI local com `examples/build.log` e imprimir JSON sem baixar pacotes do registro nem usar uma chave de API. Substitua o caminho de exemplo pelo log do seu job. Em outro repositório, indique em `--package` o caminho para uma cópia local do CIFuse.
+Experimente os exemplos de [GitLab CI](examples/.gitlab-ci.yml), [CircleCI](examples/.circleci/config.yml), [Azure Pipelines](examples/azure-pipelines.yml), [Bitbucket Pipelines](examples/bitbucket-pipelines.yml), [Buildkite](examples/buildkite.yml), [Jenkins](examples/Jenkinsfile) e [Drone CI](examples/.drone.yml) em uma cópia local do CIFuse. Todos usam `npx --offline --package=.` para executar a CLI local com `examples/build.log` e imprimir JSON sem baixar pacotes do registro nem usar uma chave de API. Substitua o caminho de exemplo pelo log do seu job. Em outro repositório, indique em `--package` o caminho para uma cópia local do CIFuse.
 
 Envie os logs de jobs com falha direto do GitHub CLI, sem arquivo temporário:
 
