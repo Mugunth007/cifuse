@@ -1,0 +1,29 @@
+Analyzing shop_app...
+
+  error • Target of URI doesn't exist: 'package:shop/missing.dart' • lib/main.dart:3:8 • uri_does_not_exist
+  error • The argument type 'String' can't be assigned to the parameter type 'int' • lib/cart.dart:18:15 • argument_type_not_assignable
+  error • The argument type 'double' can't be assigned to the parameter type 'int' • lib/price.dart:9:12 • argument_type_not_assignable
+  error - Undefined name 'total' - lib/cart.dart:24:10 - undefined_identifier
+warning • The value of the local variable 'unused' isn't used • lib/cart.dart:12:9 • unused_local_variable
+   info • Prefer const with constant constructors • lib/widget.dart:40:12 • prefer_const_constructors
+
+6 issues found. (ran in 1.9s)
+
+lib/widget.dart:40:5: Error: Expected ';' after this.
+  return Text('ok')
+  ^^^^^^
+lib/cart.dart:4:1: Context: Found this candidate, but the arguments don't match.
+
+00:02 +1 -1: test/cart_test.dart: Cart calculates subtotal [E]
+  Expected: <20>
+    Actual: <15>
+
+  package:matcher             expect
+  test/cart_test.dart 14:5    main.<fn>
+
+00:03 +1 -2: test/order_test.dart: Order rejects empty cart [E]
+  Bad state: No element
+  package:shop/order.dart 22:7    Order.submit
+  test/order_test.dart 31:5       main.<fn>
+
+00:03 +1 -2: Some tests failed.

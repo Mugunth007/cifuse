@@ -1,0 +1,16 @@
+##[error].github/workflows/test.yml (Line: 24, Col: 28): Unexpected value ''
+##[error]The step failed and an error occurred when attempting to determine whether to continue on error.
+##[error]The template is not valid. .github/workflows/test.yml (Line: 24, Col: 28): Unexpected value ''
+##[debug]GitHub.DistributedTask.ObjectTemplating.TemplateValidationException: The template is not valid. .github/workflows/test.yml (Line: 24, Col: 28): Unexpected value ''
+##[group]Run echo done
+done
+##[endgroup]
+Error: The template is not valid. 
+ .github/workflows/integration.yml (Line: 99, Col: 19): Unexpected value '',
+ .github/workflows/integration.yml (Line: 100, Col: 19): Unexpected value ''
+##[error]acme/setup-tool/v1/action.yml: (Line: 39, Col: 5, Idx: 1208) - (Line: 39, Col: 5, Idx: 1208): While parsing a block collection, did not find expected '-' indicator.
+##[error]Failed to load acme/setup-tool/v1/action.yml
+##[error]acme/lint-tool/main/action.yml: (Line: 34, Col: 16, Idx: 1132) - (Line: 34, Col: 17, Idx: 1133):
+         While parsing a block mapping, did not find expected key.
+##[error]System.ArgumentException: Unexpected type '' encountered while reading 'action manifest root'.
+##[error]Failed to load acme/lint-tool/main/action.yml

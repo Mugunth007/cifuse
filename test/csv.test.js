@@ -159,7 +159,7 @@ test('other format names are still refused', () => {
     const result = spawnSync(process.execPath, ['bin/cifuse.js', '-', '--format', format], {input: log, encoding: 'utf8'});
     assert.equal(result.status, 2);
     assert.equal(result.stdout, '');
-    assert.equal(result.stderr, 'CIFuse: Format must be json, markdown, github, junit, sarif or csv\n');
+    assert.equal(result.stderr, 'CIFuse: Format must be json, markdown, github, junit, sarif, csv or ndjson\n');
   }
   const details = run(log, '--local-details');
   assert.equal(details.status, 2);

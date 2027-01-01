@@ -1,0 +1,21 @@
+Hint: used config file '/opt/nim/config/nim.cfg' [Conf]
+.............................................
+/work/shop/src/cart.nim(7, 7) Hint: 'unit' is declared but not used [XDeclaredButNotUsed]
+/work/shop/src/cart.nim(12, 10) Error: undeclared identifier: 'discount'
+/work/shop/src/cart.nim(18, 3) Error: type mismatch
+Expression: add(items, "two")
+  [1] items: seq[int]
+  [2] "two": string
+
+Expected one of (first mismatch at [position]):
+[1] proc add(x: var string; y: char)
+[2] proc add[T](x: var seq[T]; y: sink T)
+/work/shop/src/cart.nim(21, 3) Error: type mismatch
+Expression: remove(items, 1)
+  [1] items: seq[int]
+  [2] 1: int literal(1)
+
+Expected one of (first mismatch at [position]):
+[1] proc remove[T](x: var Table[T, int]; key: T)
+/work/shop/src/price.nim(4, 1) template/generic instantiation of `rounded` from here
+/work/shop/src/price.nim(2, 12) Error: type mismatch: got 'string' for '"4"' but expected 'int'
