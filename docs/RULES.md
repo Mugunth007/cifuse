@@ -9,6 +9,7 @@
 | maven-compilation | `[ERROR] COMPILATION ERROR`, Maven compiler goal with `Compilation failure`. A `BUILD FAILURE` footer alone provides no compiler evidence. |
 | cpp-compilation | `src/a.cpp:3:5: error: …` from GCC or Clang, `undefined reference to …`, `ld: cannot find -lfoo` |
 | dotnet-compilation | `src/Cart.cs(10,17): error CS0103: …` from `dotnet build` or `dotnet test` |
+| workflow-error | `.github/workflows/ci.yml (Line: 7, Col: 14): Unrecognized named-value: 'secret'…` from GitHub Actions |
 | e2e-failure | Numbered Playwright/Cypress assertion or timeout failure with its spec and test title |
 | bundler-error | esbuild `✘ [ERROR] Unexpected ";"` with its source position, webpack `Module parse failed: …` below `ERROR in ./src/a.js`, Vite `error during build:` with a source file |
 | test-failure | AssertionError, FAIL test/path |
@@ -116,3 +117,10 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 - `mix compile` errors (`** (CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError) lib/file.ex:line:col: …`, the Elixir 1.15+ `… found on lib/file.ex:line:col:` headers and `error: …` blocks ending in `└─ lib/file.ex:line:col`) use `elixir-compile-error`, grouped by message and affected `.ex`/`.exs` files.
 - ExUnit failure headers (`1) test name (Module)`, `doctest …`) followed by `test/file_test.exs:line` use `test-failure` grouped by test file. The first message line (an assertion or `** (Exception)`) is kept and the repeated `code:` line is not counted twice.
+
+## GitHub Actions workflow coverage
+
+- Errors GitHub reports for a workflow file, or for the `action.yml` of an action, use `workflow-error`: `.github/workflows/ci.yml (Line: 7, Col: 14): Unrecognized named-value: 'secret'…`, `Unexpected value ''` and the others with such a position, and YAML syntax errors. They are read from the annotations on the page of a run, from runner logs and from the HTTP 422 answer to `gh workflow run`.
+- An annotation without a path of its own gets the file named in `Invalid workflow file: …` above it. That line alone is reported as well when no error follows.
+- Several errors on one line are one finding with every position. An error inside a reusable workflow belongs to the workflow that calls it, and the message names the other file.
+- What the runner repeats is not counted again: `The template is not valid. …` after the same error, `Failed to load …/action.yml` and its debug lines. Other files with the same position format, such as Azure Pipelines, are left to the general rules.

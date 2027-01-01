@@ -67,6 +67,10 @@ export const rules = [
     hint:['Check the reported resource and source line. Run terraform validate, then review a new plan before applying.',
       'Confira o recurso e a linha indicados. Execute terraform validate e revise um novo plano antes de aplicar.']},
   {id:'elixir-compile-error', match:/(?!)/, title:['Elixir compilation error','Erro de compilação Elixir'], hint:['Open the reported file and line, fix the compile or syntax error, then rerun mix compile.','Abra o arquivo e a linha informados, corrija o erro de compilação ou de sintaxe e execute mix compile novamente.']},
+  // Never matches a line by itself: workflow.js reads the errors of workflow and action files.
+  {id:'workflow-error', match:/(?!)/, title:['Invalid GitHub Actions workflow','Workflow do GitHub Actions inválido'],
+    hint:["Open the workflow at the reported line. Contexts such as secrets, env and steps exist only in some places, and an unexpected empty value usually comes from an expression that returned nothing.",
+      'Abra o workflow na linha indicada. Contextos como secrets, env e steps só existem em alguns lugares, e um valor vazio inesperado geralmente vem de uma expressão que não retornou nada.']},
   {id:'phpstan-analysis', match:/(?!)/, title:['PHPStan analysis failure','Falha de análise PHPStan'], hint:['Inspect the reported file and line, then rerun PHPStan with the same configuration and analysis level.','Examine o arquivo e a linha informados e execute o PHPStan novamente com a mesma configuração e nível de análise.']},
   // Never matches a line by itself: swift.js reads compiler diagnostics.
   {
