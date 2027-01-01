@@ -1,6 +1,7 @@
 import {errorCode, hintFor, rules} from './rules.js';
 import {sourceLocations} from './locations.js';
 import {lintReader} from './lint.js';
+import {shellReader} from './shell.js';
 import {dockerReader} from './docker.js';
 import {pytestReader} from './pytest.js';
 import {pythonReader} from './python.js';
@@ -74,6 +75,8 @@ export const baselineMatches = report => matchedSignatures.get(report) ?? new Ma
 const dropTimestamp = text => text.replace(/^\d{4}-\d\d-\d\d[T ][\d:.]+Z?\s*/, '').trim();
 const cleanTimestamp = line => dropTimestamp(redact(line));
 const clean = line => cleanTimestamp(unwrap(line));
+// As clean, with the spaces at the start of the line.
+const indented = line => redact(unwrap(line)).replace(/^\d{4}-\d\d-\d\d[T ][\d:.]+Z? ?/, '');
 const signatureFor = (rule, cleanLine) =>
   rule + ':' + cleanLine.replace(/\b\d+(?:\.\d+)?(?:ms|s|m)?\b/g, '#').replace(/\s+/g, ' ').toLowerCase();
 
@@ -276,7 +279,7 @@ export function analyze(sources, {lang='en', baseline}={}) {
     if(logFile.length>4096||source.text.includes('\0')||/^PK(?:\x03\x04|\x05\x06|\x07\x08)/.test(source.text))throw Error('Expected a UTF-8 text log');
     const all=source.text.split(/\r?\n/,100001-lines); lines+=all.length;
     if(lines>100000||all.some(line=>line.length>16384))throw Error('Log exceeds line limits');
-    const readLint=lintReader(all,clean), tests=pytestReader(all,{clean,classify,signatureFor,rules}), python=pythonReader(all,{clean,classify,signatureFor,rules});
+    const readLint=lintReader(all,clean), readShell=shellReader(all,{clean,text:indented}), tests=pytestReader(all,{clean,classify,signatureFor,rules}), python=pythonReader(all,{clean,classify,signatureFor,rules});
     const e2e=e2eReader(all,{clean,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0] ?? ''});
     const readGo=goReader(all,clean), goPackages=new Map();
 const blocks={clean,classify,signatureFor,rules,stream:raw=>ghColumns.exec(raw)?.[0]??''};
@@ -304,7 +307,9 @@ let readDocker=dockerReader(), readKotlin=kotlinReader(), readCpp=cppReader(), r
           }
         }
       }
+      const shell=readShell(line,i);
       let lint=readLint(line,i);
+      if(shell)lint=shell;
       const go=lint?undefined:readGo(line,i);
       if(outcome?.outcome==='passed')continue;
       let {rule,code}=classify(line);
@@ -347,7 +352,7 @@ if(swift?.path){swift.path=redact(swift.path);swift.evidence=redact(swift.eviden
           helm.evidence = helm.detail;
         }
       }
-      if(docker?.skip || lint?.warning)continue;
+      if(docker?.skip || lint?.skip || lint?.warning)continue;
       if(docker){rule=dockerRule;code=docker.code===null?null:'Docker exit '+docker.code;lint=undefined;}
 
       // A parsing error names no lint rule, so a more specific diagnosis wins.

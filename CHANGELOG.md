@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Group ShellCheck findings by `SC` code with the affected scripts, from the default and the gcc output, and report scripts that shfmt would change or cannot parse (#180).
 - Add Jenkins and Drone CI pipeline examples under `examples/` that run the local CLI on the sample log (#189).
 
 - Add `--fail-on-count N` to exit 1 only when there are N or more failure groups (#183).

@@ -1,0 +1,27 @@
+scripts/backup.sh:2:1: `if` statement must end with `fi`
+diff scripts/release.sh.orig scripts/release.sh
+--- scripts/release.sh.orig
++++ scripts/release.sh
+@@ -1,10 +1,10 @@
+ #!/bin/sh
+ version=$1
+ if [ -z $version ]; then
+-  echo error: $version is not a release
+-  exit 1
++	echo error: $version is not a release
++	exit 1
+ fi
+ cd dist
+ for f in $(ls *.tar.gz); do
+-  cp $f /srv/releases
++	cp $f /srv/releases
+ done
+diff bin/ready.orig bin/ready
+--- bin/ready.orig
++++ bin/ready
+@@ -1,4 +1,4 @@
+ #!/bin/sh
+ if true; then
+-  echo ready
++	echo ready
+ fi
