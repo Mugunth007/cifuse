@@ -26,7 +26,7 @@
 | go-compilation | `cart/cart.go:6:10: undefined: Discount` below `# package`, `FAIL package [build failed]` |
 | go-panic | `panic: …` or `fatal error: …` followed by a goroutine trace |
 | rust-panic | `thread 'name' panicked at src/lib.rs:4:5:` |
-| lint-error | ESLint `1:7  error  …  no-unused-vars` below its file, Biome `src/a.ts:1:7 lint/style/useConst`, RuboCop `app/order.rb:12:5: C: Style/StringLiterals: …` |
+| lint-error | ESLint `1:7  error  …  no-unused-vars` below its file, Biome `src/a.ts:1:7 lint/style/useConst`, RuboCop `app/order.rb:12:5: C: Style/StringLiterals: …`, Ruff and Flake8 `shop/cart.py:1:8: F401 …` |
 | generic-error | error:, fatal:, nonzero GitHub exit wrapper |
 
 Rules are evaluated in this order. Add a sanitized positive fixture, a negative example and both language messages when contributing a rule. Keep general wrapper failures visible: a final nonzero exit message may be useful even when a more specific diagnostic also appears.
@@ -92,9 +92,10 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 ## Lint coverage
 
-- ESLint's default `stylish` output, Biome's default output and RuboCop's default offense output are read. Errors are grouped by rule, such as `no-unused-vars`, `lint/style/useConst` or `Style/StringLiterals`.
+- ESLint's default `stylish` output, Biome's default output, RuboCop's default offense output, Ruff's `full` and `concise` output and Flake8's default output are read. Errors are grouped by rule, such as `no-unused-vars`, `lint/style/useConst`, `Style/StringLiterals` or `F401`.
 - An ESLint row counts only below the line with its file. A `Parsing error:` has no rule and uses `lint-error` without a code, unless a more specific rule such as `missing-module` matches. In a message of many lines, as from React Compiler rules, the rule is read from the last line.
 - Warnings are skipped for ESLint and Biome, also when the run fails because of `--max-warnings` or `--error-on-warnings`. For RuboCop, active `C`, `R`, `W`, `E` and `F` offenses are read (`[Correctable]` tags are stripped); `I` (Info) and `[Corrected]` lines are skipped.
+- Ruff and Flake8 errors need a `.py` or `.pyi` file. Ruff's `[*]` fix marker is not part of the message, so its `full` and `concise` output give the same signatures. Ruff reports syntax errors as `invalid-syntax`, and older versions as `SyntaxError` or `E999`. Flake8 statistics are not counted again. Notebooks, rule names from `ruff check --preview`, unformatted files from `ruff format --check` and other output formats, such as `grouped` or `pylint`, are not read by this rule.
 - A baseline compares the file, rule and message, so a lint error that only moved to another line is not new. A baseline from an older version may have stored one generic signature for the same error in several files; those errors are reported as new once.
 
 

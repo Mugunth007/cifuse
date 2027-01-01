@@ -2,6 +2,10 @@ const annotation = /^##\[(?:error|warning)\]\s*/;
 const eslintRow = /^(\d+):(\d+)\s+(error|warning)\s+(?=\S)/;
 const eslintRule = /^@?[a-z][\w.-]*(?:\/[\w.-]+)*$/i;
 const biomeRule = /(?:^|\s)(lint\/[\w/-]+)\s/;
+const pythonFile = String.raw`((?:[A-Za-z]:)?[^:\r\n]+\.pyi?):(\d+):(\d+)`;
+const pythonRow = new RegExp(`^${pythonFile}: (.+)$`);
+const ruffPlace = new RegExp(`^--> ${pythonFile}$`);
+const pythonError = /^([A-Z]{1,6}\d{1,4}(?!:)|invalid-syntax|SyntaxError):? (?:\[\*\] )?(\S.*)$/;
 
 const normalize = path => path.replaceAll('\\', '/').replace(/^\.\//, '');
 
@@ -52,6 +56,18 @@ function biomeProblem(line, following) {
   return problem(rule[1], place.replace(/:\d+:\d+$/, '') || undefined, place, message);
 }
 
+// Flake8 and the concise output of Ruff print "file:line:column: code message". The full output of
+// Ruff prints "code message" and the file on the next line. "[*]" only marks an available fix.
+function pythonProblem(line, following) {
+  const row = pythonRow.exec(line);
+  const place = row ?? ruffPlace.exec(following);
+  const error = place && pythonError.exec(row ? row[4] : line);
+  if (!error) return;
+  const [, code, message] = error;
+  const path = normalize(place[1]);
+  return problem(code, path, `${path}:${place[2]}:${place[3]}`, message);
+}
+
 // Call the returned function for every line of one log, in order.
 export function lintReader(all, clean) {
   let file, next = 0;
@@ -72,6 +88,7 @@ export function lintReader(all, clean) {
     }
     if (index < next) return;
     file = eslintFile(line);
-    return line.endsWith('━') ? biomeProblem(line, all.slice(index + 1, index + 4).map(clean)) : undefined;
+    if (line.endsWith('━')) return biomeProblem(line, all.slice(index + 1, index + 4).map(clean));
+    return pythonProblem(line, clean(all[index + 1] ?? ''));
   };
 }
