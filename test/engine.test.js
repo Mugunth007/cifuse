@@ -230,6 +230,7 @@ samples['dart-compilation']="  error • Undefined name 'total' • lib/cart.dar
 samples['workflow-error']="The workflow is not valid. .github/workflows/ci.yml (Line: 5, Col: 22): Unexpected value 'soon'";
 samples['e2e-failure']='1) [chromium] › tests/cart.spec.ts:7:5 › checkout ───\nTimeoutError: waiting\n1 failed';
 samples['helm-kubernetes-validation']='Error: template: shop/templates/deployment.yaml:4:6: nil pointer evaluating interface {}.name';
+samples['nix-error']="error: builder for '/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app.drv' failed with exit code 1;";
 for(const rule of rules)test(`recognizes ${rule.id}`,()=>assert.equal(scan(samples[rule.id]).findings[0].rule,rule.id));
 const pythonTraceback=`Traceback (most recent call last):
   File "app/main.py", line 3, in <module>

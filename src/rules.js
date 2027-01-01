@@ -182,6 +182,16 @@ export const rules = [
   },
   // Never matches a line by itself: lint.js reads these reports, which span several lines.
   {id:'lint-error', match:/(?!)/, title:['Lint rule violated','Regra de lint violada'], hint:['Open the listed files and fix the code, or run the linter locally with its fix option and review the diff. Change the rule configuration only if the team agrees that the rule does not apply.','Abra os arquivos listados e corrija o código, ou execute o linter localmente com a opção de correção e revise o diff. Altere a configuração da regra somente se a equipe concordar que ela não se aplica.']},
+  // Never matches a line by itself: nix.js reads Nix build and flake evaluation failures.
+  {
+    id:'nix-error',
+    match:/(?!)/,
+    title:['Nix build or flake evaluation failure','Falha de build ou avaliação de flake Nix'],
+    hint:[
+      'Inspect the failing Nix derivation or flake attribute and the referenced .nix file. For a hash mismatch, verify the source URL and update the expected hash; for a builder failure, run nix log on the derivation.',
+      'Inspecione a derivação ou o atributo de flake Nix que falhou e o arquivo .nix indicado. Em divergência de hash, verifique a URL de origem e atualize o hash esperado; em falha de builder, execute nix log na derivação.'
+    ]
+  },
   {id:'generic-error', match:/(?:^|\s)(?:error|fatal):|##\[error\]|Process completed with exit code [1-9]/i, title:['Unclassified failure signal','Sinal de falha não classificado'], hint:['Inspect the surrounding log. This fallback preserves evidence but cannot identify the underlying cause.','Inspecione o contexto do log. Esta regra preserva a evidência, mas não identifica a causa.']}
 ];
 
