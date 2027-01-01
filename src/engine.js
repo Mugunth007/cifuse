@@ -641,6 +641,13 @@ export function csv(report, {top} = {}) {
   }
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n');
 }
+/** One compact JSON object per error group and line, as in errorGroups of the JSON report. */
+export function ndjson(report, {top} = {}) {
+  // JSON allows U+2028 and U+2029 unescaped, but some line readers split on them.
+  return limitGroups(report.errorGroups, top).groups
+    .map(group => JSON.stringify(group).replace(/[\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16)))
+    .join('\n');
+}
 export function annotations(report, {top} = {}) {
   const pt = report.lang === 'pt-BR';
   const findings = new Map(report.findings.map(finding => [finding.signature, finding]));

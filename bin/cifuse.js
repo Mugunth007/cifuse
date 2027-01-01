@@ -8,10 +8,10 @@ import {fileURLToPath} from 'node:url';
 import packageMetadata from '../package.json' with {type:'json'};
 import {rules} from '../src/rules.js';
 import {filterReport,parseToolList} from '../src/tools.js';
-import {analyze,annotations,csv,junit,markdown,sarif,supportsColor,terminalReport,MAX_BYTES,exportReport,parseBaseline,redactReport} from '../src/engine.js';
+import {analyze,annotations,csv,junit,markdown,ndjson,sarif,supportsColor,terminalReport,MAX_BYTES,exportReport,parseBaseline,redactReport} from '../src/engine.js';
 const demoStacks=['node','pytest','go','cargo'];
 const usage=`CIFuse ${packageMetadata.version} — evidence first CI triage
-Usage: cifuse [scan] [file.log ... | - | --demo [${demoStacks.join('|')}]] [--format json|markdown|github|junit|sarif|csv | --local-details] [--lang en|pt-BR]
+Usage: cifuse [scan] [file.log ... | - | --demo [${demoStacks.join('|')}]] [--format json|markdown|github|junit|sarif|csv|ndjson | --local-details] [--lang en|pt-BR]
               [--baseline report.json] [--fail-on findings|new | --fail-on-new] [--fail-on-count N] [--only TOOL[,TOOL...]] [--exclude TOOL[,TOOL...]]
               [--top N] [--max-lines N] [--redact] [--no-color] [--quiet] [--summary] [--copy] [--output PATH]
        cifuse --list-parsers [--format json] [--lang en|pt-BR]
@@ -33,6 +33,7 @@ Default Markdown and JSON omit excerpts. JSON diagnosis.evidence contains the ru
   --format sarif              Print SARIF 2.1.0 with one result per error group and file
   --format csv                Print RFC 4180 CSV with one row per error group, file and signature:
                               signature,tool,severity,count,location,sample
+  --format ndjson             Print one JSON object per error group and line
   --only TOOL[,TOOL...]       Keep only findings for the named tool(s); repeatable
   --exclude TOOL[,TOOL...]    Hide findings for the named tool(s); repeatable
                               Tools: maven, cargo, python, go, node, other
@@ -135,7 +136,7 @@ async function main() {
   if(localDetails && (format || !process.stdout.isTTY || process.env.CI || process.env.GITHUB_ACTIONS))
     throw Error('--local-details requires a local interactive terminal without --format or CI');
   if(localDetails&&outputPath)throw Error('--local-details cannot be combined with --output');
-  if(format && !['json','markdown','github','junit','sarif','csv'].includes(format))throw Error('Format must be json, markdown, github, junit, sarif or csv');
+  if(format && !['json','markdown','github','junit','sarif','csv','ndjson'].includes(format))throw Error('Format must be json, markdown, github, junit, sarif, csv or ndjson');
   if(top!==undefined){
     if(!/^[1-9]\d*$/.test(top)||!Number.isSafeInteger(Number(top)))throw Error('--top must be a positive integer');
     top=Number(top);
@@ -199,7 +200,7 @@ async function main() {
     format==='json' ? JSON.stringify(view,null,2) : format==='github' ? annotations(view,{top}) :
     format==='junit' ? junit(view,{top}) :
     format==='sarif' ? JSON.stringify(sarif(view,{top}),null,2) :
-    format==='csv' ? csv(view,{top}) : markdown(view,{...markdownOptions,color:useColor});
+    format==='csv' ? csv(view,{top}) : format==='ndjson' ? ndjson(view,{top}) : markdown(view,{...markdownOptions,color:useColor});
   const ending=format==='csv'?'\r\n':'\n';
   const portuguese=view.lang==='pt-BR';
   // Machine formats stay valid documents, so --quiet only drops a Markdown report with nothing to report.
