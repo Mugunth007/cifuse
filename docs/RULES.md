@@ -116,3 +116,10 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 - `mix compile` errors (`** (CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError) lib/file.ex:line:col: …`, the Elixir 1.15+ `… found on lib/file.ex:line:col:` headers and `error: …` blocks ending in `└─ lib/file.ex:line:col`) use `elixir-compile-error`, grouped by message and affected `.ex`/`.exs` files.
 - ExUnit failure headers (`1) test name (Module)`, `doctest …`) followed by `test/file_test.exs:line` use `test-failure` grouped by test file. The first message line (an assertion or `** (Exception)`) is kept and the repeated `code:` line is not counted twice.
+
+## Zig and Nim coverage
+
+- Zig compiler errors (`src/main.zig:5:23: error: …`) use `zig-compilation`, one per file and message. `note:` lines are skipped. An error inside the standard library keeps that path, since Zig hides most of the reference trace.
+- Failed Zig tests use `test-failure` with the name of the test, its first line of output and the returned error. The file is the first frame outside Zig's library. `zig build test` and `zig test` give the same signatures. A test that panics is read as well.
+- Lines that only repeat the failure, such as `error: 2 compilation errors`, `failed command: …`, `error: the following build command failed with exit code 1:` and `Build Summary: …`, are not counted when an error or test of that run was read. The reader was checked with the output of Zig 0.13, 0.15 and 0.17.
+- Nim compiler errors (`src/cart.nim(12, 10) Error: …`) use `nim-compilation`. For a `type mismatch`, the expression on the next line is part of the finding. Hints and warnings are skipped. Nim's `unittest` output is not read by this rule. The format comes from Nim's source and bug reports, not from a run of the compiler.

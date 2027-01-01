@@ -1,0 +1,138 @@
+$ zig build
+install
++- install shop
+   +- compile exe shop debug native 2 errors
+src/price.zig:2:20: error: use of undeclared identifier 'unit'
+    return count * unit;
+                   ^~~~
+src/main.zig:5:23: error: expected type 'u8', found '*const [5:0]u8'
+    const count: u8 = "three";
+                      ^~~~~~~
+referenced by:
+    callMain [inlined]: /opt/zig/lib/std/start.zig:788:64
+    WinStartup: /opt/zig/lib/std/start.zig:576:17
+    2 reference(s) hidden; use '-freference-trace=4' to see all references
+error: 2 compilation errors
+failed command: "/opt/zig/zig" build-exe "-Mroot=src/main.zig" --cache-dir .zig-cache --global-cache-dir "/home/ci/.cache/zig" --build-root . --name shop --zig-lib-dir "/opt/zig/lib/" --listen=-
+
+Build Summary: 0/3 steps succeeded (1 failed)
+install transitive failure
++- install shop transitive failure
+   +- compile exe shop debug native 2 errors
+
+error: the following build command exited with code 1:
+/home/ci/.cache/zig/o/833f5d/maker build --zig-lib=/opt/zig/lib --zig=/opt/zig/zig --global-cache=/home/ci/.cache/zig --seed=0x29c7bc02
+$ zig build test
+test
++- run test 1 pass, 2 fail (3 total)
+
+    ^
+error: 'cart.test.adds two prices' failed:
+       expected 3, found 4
+       /opt/zig/lib/std/testing.zig:93:17: 0x7ff7d5122083 in expectEqualInner__func_832 (test)
+                       return error.TestExpectedEqual;
+                       ^
+       /opt/zig/lib/std/testing.zig:57: 0x7ff7d51220fa in expectEqual (test)
+           return expectEqualInner(T, expected, actual);
+       
+       /work/shop/src/cart.zig:8:5: 0x7ff7d5122125 in test.adds two prices (test)
+           try std.testing.expectEqual(@as(u32, 3), add(1, 2));
+error: 'cart.test.reads the cart' failed:
+           ^
+       error: retrying
+       /work/shop/src/cart.zig:13:5: 0x7ff7d5121e6b in test.reads the cart (test)
+           return error.CartMissing;
+failed command: ".zig-cache/o/3c707a/test" "--cache-dir=.zig-cache" --seed=0xb8e31849 --listen=-
+
+Build Summary: 1/3 steps succeeded (1 failed); 1/3 tests passed (2 failed)
+test transitive failure
++- run test 1 pass, 2 fail (3 total)
+
+error: the following build command exited with code 1:
+/home/ci/.cache/zig/o/833f5d/maker build --zig-lib=/opt/zig/lib --zig=/opt/zig/zig --global-cache=/home/ci/.cache/zig --seed=0xb8e31849 test
+$ zig test src/cart.zig
+1/3 cart.test.adds two prices...expected 3, found 4
+FAIL (TestExpectedEqual)
+/opt/zig/lib/std/testing.zig:93:17: 0x7ff7d5122083 in expectEqualInner__func_832 (test)
+                return error.TestExpectedEqual;
+                ^
+/opt/zig/lib/std/testing.zig:57: 0x7ff7d51220fa in expectEqual (test)
+    return expectEqualInner(T, expected, actual);
+
+/work/shop/src/cart.zig:8:5: 0x7ff7d5122125 in test.adds two prices (test)
+    try std.testing.expectEqual(@as(u32, 3), add(1, 2));
+    ^
+2/3 cart.test.reads the cart...error: retrying
+FAIL (CartMissing)
+/work/shop/src/cart.zig:13:5: 0x7ff7d5121e6b in test.reads the cart (test)
+    return error.CartMissing;
+    ^
+3/3 cart.test.starts empty...OK
+1 passed; 0 skipped; 2 failed.
+error: the following test command failed with exit code 1:
+.zig-cache/o/3c707a/test --seed=0xef3d9d4c
+$ zig build test
+test
++- run test 0 pass, 1 fail, 1 crash (2 total)
+error: 'cart.test.adds two prices' failed:
+       /opt/zig/lib/std/testing.zig:584:14: 0x7ff6509e23df in expect (test)
+           if (!ok) return error.TestUnexpectedResult;
+                    ^
+       /work/shop/src/cart.zig:4:5: 0x7ff6509e2437 in test.adds two prices (test)
+           try std.testing.expect(1 == 2);
+           ^
+error: 'cart.test.picks a price' exited with code 3 with stderr:
+       thread 23008 panic: index out of bounds: index 2, len 2
+       /work/shop/src/cart.zig:11:52: 0x7ff6509e1e8e in test.picks a price (test)
+           try std.testing.expectEqual(@as(u32, 2), prices[index]);
+                                                          ^
+       /opt/zig/lib/compiler/test_runner.zig:143:68: 0x7ff6509ba3ce in mainServer (test)
+                       const status: TestResults.Status = if (test_fn.func()) |v| s: {
+                                                                          ^
+       /opt/zig/lib/compiler/test_runner.zig:72:26: 0x7ff6509ba9fb in main (test)
+               return mainServer(init) catch |err| panic("internal test runner failure: {t}", .{err});
+                                ^
+       /opt/zig/lib/std/start.zig:789: 0x7ff6509b894d in callMain (test)
+           if (fn_info.param_types[0].? == std.process.Init.Minimal) return wrapMain(root.main(.{
+       
+       /opt/zig/lib/std/start.zig:576:17: 0x7ff6509b894d in WinStartup (test)
+               callMain(std.os.windows.peb().ProcessParameters.CommandLine.slice(), .global),
+                       ^
+       ???:?:?: 0x7ffc0cccdda6 in ??? (KERNEL32.DLL)
+       ???:?:?: 0x7ffc0e019c6b in ??? (ntdll.dll)
+failed command: ".zig-cache/o/d0929e/test" "--cache-dir=.zig-cache" --seed=0xb6931aa2 --listen=-
+
+Build Summary: 1/3 steps succeeded (1 failed); 0/2 tests passed (1 failed, 1 crashed)
+test transitive failure
++- run test 0 pass, 1 fail, 1 crash (2 total)
+
+error: the following build command exited with code 1:
+/home/ci/.cache/zig/o/833f5d/maker build --zig-lib=/opt/zig/lib --zig=/opt/zig/zig --global-cache=/home/ci/.cache/zig --seed=0xb6931aa2 test
+$ zig test src/cart.zig
+1/2 cart.test.adds two prices...FAIL (TestUnexpectedResult)
+/opt/zig/lib/std/testing.zig:584:14: 0x7ff6e19f23df in expect (test)
+    if (!ok) return error.TestUnexpectedResult;
+             ^
+/work/shop/src/cart.zig:4:5: 0x7ff6e19f2437 in test.adds two prices (test)
+    try std.testing.expect(1 == 2);
+    ^
+2/2 cart.test.picks a price...thread 9260 panic: index out of bounds: index 2, len 2
+/work/shop/src/cart.zig:11:52: 0x7ff6e19f1e8e in test.picks a price (test)
+    try std.testing.expectEqual(@as(u32, 2), prices[index]);
+                                                   ^
+/opt/zig/lib/compiler/test_runner.zig:295:25: 0x7ff6e19caf26 in mainTerminal (test)
+        if (test_fn.func()) |_| {
+                        ^
+/opt/zig/lib/compiler/test_runner.zig:74:28: 0x7ff6e19caa14 in main (test)
+        return mainTerminal(init);
+                           ^
+/opt/zig/lib/std/start.zig:789: 0x7ff6e19c894d in callMain (test)
+    if (fn_info.param_types[0].? == std.process.Init.Minimal) return wrapMain(root.main(.{
+
+/opt/zig/lib/std/start.zig:576:17: 0x7ff6e19c894d in WinStartup (test)
+        callMain(std.os.windows.peb().ProcessParameters.CommandLine.slice(), .global),
+                ^
+???:?:?: 0x7ffc0cccdda6 in ??? (KERNEL32.DLL)
+???:?:?: 0x7ffc0e019c6b in ??? (ntdll.dll)
+error: the following test command failed with exit code 3:
+.zig-cache/o/d0929e/test --seed=0xb3f13830

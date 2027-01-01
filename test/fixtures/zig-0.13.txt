@@ -1,0 +1,109 @@
+$ zig build
+install
++- install shop
+   +- zig build-exe shop Debug native 2 errors
+src/price.zig:2:20: error: use of undeclared identifier 'unit'
+src/main.zig:5:23: error: expected type 'u8', found '*const [5:0]u8'
+error: the following command failed with 2 compilation errors:
+/opt/zig/zig build-exe -ODebug -Mroot=/work/shop/src/main.zig --cache-dir /work/shop/.c --global-cache-dir /work/shop/../g0.13.0 --name shop --listen=- 
+Build Summary: 0/3 steps succeeded; 1 failed (disable with --summary none)
+install transitive failure
++- install shop transitive failure
+   +- zig build-exe shop Debug native 2 errors
+error: the following build command failed with exit code 1:
+/work/shop/.zig-cache/o/94f53f/build /opt/zig/zig /work/shop /work/shop/.c /work/shop/../g0.13.0 --seed 0x5ea94d8d -Z0912890694e6ed65
+$ zig build test
+test
++- run test 1/3 passed, 2 failed
+error: 'cart.test.adds two prices' failed: expected 3, found 4
+/opt/zig/lib/std/testing.zig:93:17: 0x9a1048 in expectEqualInner__anon_1912 (test)
+                return error.TestExpectedEqual;
+                ^
+/work/shop/src/cart.zig:8:5: 0x9a11b3 in test.adds two prices (test)
+    try std.testing.expectEqual(@as(u32, 3), add(1, 2));
+    ^
+error: 'cart.test.reads the cart' failed: error: retrying
+/work/shop/src/cart.zig:13:5: 0x9a125b in test.reads the cart (test)
+    return error.CartMissing;
+    ^
+error: while executing test 'cart.test.starts empty', the following test command failed:
+/work/shop/.zig-cache/o/7a4b32/test --listen=- 
+Build Summary: 1/3 steps succeeded; 1 failed; 1/3 tests passed; 2 failed (disable with --summary none)
+test transitive failure
++- run test 1/3 passed, 2 failed
+error: the following build command failed with exit code 1:
+/work/shop/.zig-cache/o/94f53f/build /opt/zig/zig /work/shop /work/shop/.c /work/shop/../g0.13.0 --seed 0xc5e6004f -Z4c51417055b2ab7c test
+$ zig test src/cart.zig
+1/3 cart.test.adds two prices...expected 3, found 4
+FAIL (TestExpectedEqual)
+/opt/zig/lib/std/testing.zig:93:17: 0x5c1048 in expectEqualInner__anon_1912 (test)
+                return error.TestExpectedEqual;
+                ^
+/work/shop/src/cart.zig:8:5: 0x5c11b3 in test.adds two prices (test)
+    try std.testing.expectEqual(@as(u32, 3), add(1, 2));
+    ^
+2/3 cart.test.reads the cart...error: retrying
+FAIL (CartMissing)
+/work/shop/src/cart.zig:13:5: 0x5c125b in test.reads the cart (test)
+    return error.CartMissing;
+    ^
+3/3 cart.test.starts empty...OK
+1 passed; 0 skipped; 2 failed.
+error: the following test command failed with exit code 1:
+/work/shop/.zig-cache/o/dd1155/test
+$ zig build test
+test
++- run test 1/2 passed, 1 failed
+    try std.testing.expect(1 == 2);
+    ^
+thread 22768 panic: index out of bounds: index 2, len 2
+/work/shop/src/cart.zig:11:52: 0x601243 in test.picks a price (test)
+    try std.testing.expectEqual(@as(u32, 2), prices[index]);
+                                                   ^
+/opt/zig/lib/compiler/test_runner.zig:95:29: 0x605fe8 in mainServer (test)
+                test_fn.func() catch |err| switch (err) {
+                            ^
+/opt/zig/lib/compiler/test_runner.zig:35:26: 0x60153b in main (test)
+        return mainServer() catch @panic("internal test runner failure");
+                         ^
+/opt/zig/lib/std/start.zig:363:53: 0x6012c3 in WinStartup (test)
+    std.os.windows.ntdll.RtlExitUserProcess(callMain());
+                                                    ^
+???:?:?: 0x7ffc0cccdda6 in ??? (KERNEL32.DLL)
+???:?:?: 0x7ffc0e019c6b in ??? (ntdll.dll)
+error: 'cart.test.adds two prices' failed: /opt/zig/lib/std/testing.zig:540:14: 0x60102f in expect (test)
+    if (!ok) return error.TestUnexpectedResult;
+             ^
+/work/shop/src/cart.zig:4:5: 0x601147 in test.adds two prices (test)
+error: while executing test 'cart.test.picks a price', the following command exited with code 3 (expected exited with code 0):
+/work/shop/.zig-cache/o/c4809e/test --listen=- 
+Build Summary: 1/3 steps succeeded; 1 failed; 1/2 tests passed; 1 failed (disable with --summary none)
+test transitive failure
++- run test 1/2 passed, 1 failed
+error: the following build command failed with exit code 1:
+/work/shop/.zig-cache/o/c329b8/build /opt/zig/zig /work/shop /work/shop/.c /work/shop/../g0.13.0 --seed 0xe39a2244 -Za0f955344bc97213 test
+$ zig test src/cart.zig
+1/2 cart.test.adds two prices...FAIL (TestUnexpectedResult)
+/opt/zig/lib/std/testing.zig:540:14: 0xbc102f in expect (test)
+    if (!ok) return error.TestUnexpectedResult;
+             ^
+/work/shop/src/cart.zig:4:5: 0xbc1147 in test.adds two prices (test)
+    try std.testing.expect(1 == 2);
+    ^
+2/2 cart.test.picks a price...thread 5132 panic: index out of bounds: index 2, len 2
+/work/shop/src/cart.zig:11:52: 0xbc1243 in test.picks a price (test)
+    try std.testing.expectEqual(@as(u32, 2), prices[index]);
+                                                   ^
+/opt/zig/lib/compiler/test_runner.zig:157:25: 0xbc904d in mainTerminal (test)
+        if (test_fn.func()) |_| {
+                        ^
+/opt/zig/lib/compiler/test_runner.zig:37:28: 0xbc1548 in main (test)
+        return mainTerminal();
+                           ^
+/opt/zig/lib/std/start.zig:363:53: 0xbc12c3 in WinStartup (test)
+    std.os.windows.ntdll.RtlExitUserProcess(callMain());
+                                                    ^
+???:?:?: 0x7ffc0cccdda6 in ??? (KERNEL32.DLL)
+???:?:?: 0x7ffc0e019c6b in ??? (ntdll.dll)
+error: the following test command failed with exit code 3:
+/work/shop/.zig-cache/o/dd1155/test
