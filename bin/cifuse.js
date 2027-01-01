@@ -12,7 +12,7 @@ import {analyze,annotations,csv,junit,markdown,sarif,supportsColor,terminalRepor
 const demoStacks=['node','pytest','go','cargo'];
 const usage=`CIFuse ${packageMetadata.version} — evidence first CI triage
 Usage: cifuse [scan] [file.log ... | - | --demo [${demoStacks.join('|')}]] [--format json|markdown|github|junit|sarif|csv | --local-details] [--lang en|pt-BR]
-              [--baseline report.json] [--fail-on findings|new | --fail-on-new] [--only TOOL[,TOOL...]] [--exclude TOOL[,TOOL...]]
+              [--baseline report.json] [--fail-on findings|new | --fail-on-new] [--fail-on-count N] [--only TOOL[,TOOL...]] [--exclude TOOL[,TOOL...]]
               [--top N] [--max-lines N] [--redact] [--no-color] [--quiet] [--summary] [--copy] [--output PATH]
        cifuse --list-parsers [--format json] [--lang en|pt-BR]
 Exit: 0 completed, 1 threshold matched, 2 input/usage error.
@@ -37,6 +37,8 @@ Default Markdown and JSON omit excerpts. JSON diagnosis.evidence contains the ru
   --exclude TOOL[,TOOL...]    Hide findings for the named tool(s); repeatable
                               Tools: maven, cargo, python, go, node, other
   --top N                     Show only the top N highest-count failure groups
+  --fail-on-count N           Exit 1 when there are N or more failure groups, after --only/--exclude.
+                              --top does not change the count.
   --max-lines N               Cap the evidence lines shown per failure group in --local-details
                               (log context and verified source snippets).
   --redact                    Also mask email addresses and temporary AWS key IDs in the report.
@@ -87,7 +89,7 @@ async function main() {
   const args=process.argv.slice(2);
   // The catalog is metadata only: reject scan/repair/threshold options before reading anything.
   if(args.includes('--list-parsers')){listParsers(args);return;}
-  const files=[],options={},only=new Set(),exclude=new Set(); let format,localDetails=false,summary=false,redacted=false,noColor=false,quiet=false,copy=false,failOn,top,maxLines,repo,repository,commit,githubRun,command,fix=false,patchPath,openPr=false,outputPath;
+  const files=[],options={},only=new Set(),exclude=new Set(); let format,localDetails=false,summary=false,redacted=false,noColor=false,quiet=false,copy=false,failOn,failOnCount,top,maxLines,repo,repository,commit,githubRun,command,fix=false,patchPath,openPr=false,outputPath;
   const take=()=>{const value=args.shift();if(!value||value.startsWith('--'))throw Error('Missing option value');return value;};
   if(args[0]==='scan'&&args.length>1){
     const log=await lstat('scan').catch(error=>{if(error.code!=='ENOENT')throw error;});
@@ -121,6 +123,7 @@ async function main() {
     else if(arg==='--baseline')options.baseline=parseBaseline(await boundedRead(take()));
     else if(arg==='--fail-on')failOn=take();
     else if(arg==='--fail-on-new')failOn='new';
+    else if(arg==='--fail-on-count')failOnCount=take();
     else if(arg==='--demo'){
       // Only consume known stack names: a file or stdin can follow the default demo.
       const sample=demoStacks.includes(args[0])?`demos/${args.shift()}.txt`:'build.log';
@@ -144,6 +147,10 @@ async function main() {
   if(options.lang&&!['en','pt-BR'].includes(options.lang))throw Error('Language must be en or pt-BR');
   if(failOn&&!['findings','new'].includes(failOn))throw Error('Threshold must be findings or new');
   if(failOn==='new'&&!options.baseline)throw Error('--fail-on new requires --baseline');
+  if(failOnCount!==undefined){
+    if(!/^[1-9]\d*$/.test(failOnCount)||!Number.isSafeInteger(Number(failOnCount)))throw Error('--fail-on-count must be a positive integer');
+    failOnCount=Number(failOnCount);
+  }
   if(command!==undefined&&!Array.isArray(command))throw Error('Expected argv array');
   if(command&&(!command.length||command.some(x=>typeof x!=='string')||!command[0]||command[0].startsWith('-')))throw Error('Invalid validation command');
   if((fix||command)&&!repo)throw Error('--fix/--validate requires --repo');
@@ -207,6 +214,13 @@ async function main() {
     ? `CIFuse: área de transferência indisponível; o relatório ainda está ${outputPath?'no arquivo de saída':'na saída padrão'}.`
     : `CIFuse: clipboard unavailable; the report is still ${outputPath?'in the output file':'on stdout'}.`);
   if((failOn==='findings'&&view.findings.length)||(failOn==='new'&&view.summary.new))process.exitCode=1;
+  const groupCount=view.errorGroups.length;
+  if(failOnCount!==undefined&&groupCount>=failOnCount){
+    console.error(portuguese
+      ? `CIFuse: grupos de falhas: ${groupCount}; limite --fail-on-count ${failOnCount} atingido`
+      : `CIFuse: failure groups: ${groupCount}; --fail-on-count limit ${failOnCount} reached`);
+    process.exitCode=1;
+  }
 }
 process.stdout.on('error',e=>process.exit(e.code==='EPIPE'?(process.exitCode||0):2));
 process.once('SIGINT',()=>process.exit(130));
