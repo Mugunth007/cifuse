@@ -27,6 +27,7 @@ Input limit: 5 MiB with names, 100 files, 100000 lines, 16384 units/line, 5000 s
   --local-details             Show filtered log and source excerpts on a local TTY only.
                               Cannot be redirected, used in CI or combined with --format or --output.
 Default Markdown and JSON omit excerpts. JSON diagnosis.evidence contains the rule title only.
+  --format markdown           Print Markdown with collapsible evidence for a PR or issue comment
   --format github             Print one GitHub annotation per error group and file
   --format junit              Print JUnit XML with one failing testcase per error group
   --format sarif              Print SARIF 2.1.0 with one result per error group and file
@@ -183,13 +184,15 @@ async function main() {
   const toolFilter=only.size||exclude.size?{only,exclude}:undefined;
   const view=toolFilter?filterReport(shared,toolFilter,report):shared;
   const localView=localDetails?(toolFilter?filterReport(redacted?redactReport(report):report,toolFilter,report):(redacted?redactReport(report):report)):undefined;
-  if(summary&&!outputPath)await appendSummary(markdown(view,{top}),view.lang);
+  // Every Markdown copy in one run uses the same layout: --format markdown, --summary and --copy.
+  const markdownOptions={top,collapsible:format==='markdown'};
+  if(summary&&!outputPath)await appendSummary(markdown(view,markdownOptions),view.lang);
   const useColor=supportsColor({noColor:noColor||Boolean(outputPath),isTTY:Boolean(process.stdout.isTTY),env:process.env,format});
   const output=localDetails ? terminalReport(localView,view,{top,color:useColor,maxLines}) :
     format==='json' ? JSON.stringify(view,null,2) : format==='github' ? annotations(view,{top}) :
     format==='junit' ? junit(view,{top}) :
     format==='sarif' ? JSON.stringify(sarif(view,{top}),null,2) :
-    format==='csv' ? csv(view,{top}) : markdown(view,{top,color:useColor});
+    format==='csv' ? csv(view,{top}) : markdown(view,{...markdownOptions,color:useColor});
   const ending=format==='csv'?'\r\n':'\n';
   const portuguese=view.lang==='pt-BR';
   // Machine formats stay valid documents, so --quiet only drops a Markdown report with nothing to report.
@@ -197,10 +200,10 @@ async function main() {
     !view.testChanges?.length&&!view.validation&&!view.repair;
   if(outputPath){
     await writeNew(outputPath,output&&output+ending,[parse(outputPath).root]);
-    if(summary)await appendSummary(markdown(view,{top}),view.lang);
+    if(summary)await appendSummary(markdown(view,markdownOptions),view.lang);
     if(!silent)console.error(portuguese?`CIFuse: relatório salvo em ${outputPath}`:`CIFuse: report written to ${outputPath}`);
   }else if(output&&!(silent&&(!format||format==='markdown')))process.stdout.write(output+ending);
-  if(copy&&!copyMarkdown(markdown(view,{top})))console.error(portuguese
+  if(copy&&!copyMarkdown(markdown(view,markdownOptions)))console.error(portuguese
     ? `CIFuse: área de transferência indisponível; o relatório ainda está ${outputPath?'no arquivo de saída':'na saída padrão'}.`
     : `CIFuse: clipboard unavailable; the report is still ${outputPath?'in the output file':'on stdout'}.`);
   if((failOn==='findings'&&view.findings.length)||(failOn==='new'&&view.summary.new))process.exitCode=1;

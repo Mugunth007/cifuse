@@ -676,7 +676,10 @@ export function terminalReport(local, shared, options) {
   return renderReport({...local, findings, summary: shared.summary, testChanges:shared.testChanges}, true, options);
 }
 
-function renderReport(report, details, {top, color = false, maxLines} = {}) {
+// GitHub renders Markdown inside <details> only after a blank line.
+const openDetails = summary => ['<details>', `<summary>${summary}</summary>`, ''];
+
+function renderReport(report, details, {top, color = false, maxLines, collapsible = false} = {}) {
   const pt = report.lang === 'pt-BR';
   const groupCount = report.errorGroups?.length ?? report.summary.groups;
   const rows = [
@@ -698,10 +701,13 @@ function renderReport(report, details, {top, color = false, maxLines} = {}) {
   const evidenceLabel = location => `${escapeMd(location.file)}:${location.line}`;
   if(report.testObservations?.length){
     rows.push(`## ${pt ? 'Resultados de testes observados' : 'Observed test outcomes'}`, '');
+    const total = report.testObservations.length;
+    if (collapsible) rows.push(...openDetails(`${total} ${pt ? (total === 1 ? 'teste' : 'testes') : (total === 1 ? 'test' : 'tests')}`));
     for(const observation of report.testObservations){
       for(const outcome of ['passed','failed']) if(observation[outcome])
         rows.push(`- ${escapeMd(observation.name)} · ${outcomeLabel(outcome)} · ${evidenceLabel(observation[outcome])}`);
     }
+    if (collapsible) rows.push('', '</details>');
     rows.push('', pt ? 'Novas execuções e investigação são necessárias para estabelecer instabilidade.' :
       'Reruns and investigation are needed to establish flakiness.', '');
   }
@@ -732,6 +738,10 @@ function renderReport(report, details, {top, color = false, maxLines} = {}) {
   for (const group of groups) {
     const title = group.code ? `${group.code} · ${group.title}` : group.title;
     rows.push(`## ${escapeMd(title)} (${group.count})`, '');
+    const total = group.files.length;
+    if (collapsible) rows.push(...openDetails(pt
+      ? `Evidências em ${total} ${total === 1 ? 'arquivo' : 'arquivos'}`
+      : `Evidence in ${total} ${total === 1 ? 'file' : 'files'}`));
     for (const file of group.files) {
       const label = file.kind === 'source' ? (pt ? 'Arquivo' : 'Source file') : 'Log';
       rows.push(`### ${label}: ${escapeMd(file.path)} (${file.count})`, '');
@@ -747,6 +757,7 @@ function renderReport(report, details, {top, color = false, maxLines} = {}) {
         appendEvidence(rows, finding, locations, pt, file.kind === 'source' ? file.path : undefined, details, color, maxLines);
       }
     }
+    if (collapsible) rows.push('</details>', '');
   }
   if (hidden) rows.push(hiddenNotice(hidden, pt), '');
   return rows.join('\n');
