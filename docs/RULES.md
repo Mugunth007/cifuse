@@ -111,3 +111,9 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 - Findings use `test-failure` and group by spec file, preferring project spec frames over gem or `vendor/bundle` frames. When both `Failures:` and `Failed examples:` appear in the same run, each failing example is counted once.
 - RSpec load errors (`An error occurred while loading …`) followed by `Failure/Error:` are also reported with their file and message. Bare `rspec path:line` rerun commands outside `Failed examples:` without a `# description` are skipped.
 - RuboCop offenses (`file.rb:line:col: C: Department/CopName: …`) use `lint-error` grouped by cop name and affected Ruby files (`.rb`, `.rake`, `.gemspec`, `.ru`, `Gemfile`, `Rakefile`, etc.). Non-default JSON or custom formatters are not read.
+
+## Elixir coverage
+
+- `mix compile` errors (`** (CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError) lib/file.ex:line:col: …`) use `elixir-compile-error`, grouped by message and affected `.ex`/`.exs` files.
+- ExUnit failure headers (`1) test name (Module)`, `doctest …`) followed by `test/file_test.exs:line` use `test-failure` grouped by test file. The first message line (an assertion or `** (Exception)`) is kept and the repeated `code:` line is not counted twice.
+

@@ -223,6 +223,7 @@ samples['js-test-failure']='FAIL  src/cart.test.ts > cart > adds items\nAssertio
 samples['terraform-error']='│ Error: Invalid expression\n│\n│   on main.tf line 8:';
 samples['bundler-error']='✘ [ERROR] Unexpected ";"\n\n    src/cart.js:3:12:';
 samples['phpstan-analysis']=' ------ -----\n Line src/Cart.php\n ------ -----\n 12 Undefined method.\n ------ -----';
+samples['elixir-compile-error']='** (CompileError) lib/shop/cart.ex:12: undefined function discount/1';
 samples['e2e-failure']='1) [chromium] › tests/cart.spec.ts:7:5 › checkout ───\nTimeoutError: waiting\n1 failed';
 samples['helm-kubernetes-validation']='Error: template: shop/templates/deployment.yaml:4:6: nil pointer evaluating interface {}.name';
 for(const rule of rules)test(`recognizes ${rule.id}`,()=>assert.equal(scan(samples[rule.id]).findings[0].rule,rule.id));

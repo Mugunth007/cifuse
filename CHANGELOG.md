@@ -9,6 +9,7 @@
 - Tell a stopped job, a lost runner and an API rate limit apart from errors in the code (#137).
 - Detect Yarn (`YN0028`, `--frozen-lockfile`) and pnpm (`ERR_PNPM_NO_LOCKFILE`, `ERR_PNPM_PEER_DEP_ISSUES`) install/lockfile failures and provide package-manager-specific hints for npm, Yarn and pnpm (#86).
 - Group unresolved imports, syntax errors and missing exports from Vite, webpack and esbuild builds with their source file and position (#78).
+- Group Elixir `mix compile` errors (`CompileError`, `SyntaxError`, `TokenMissingError`) and ExUnit test failures with their file and line (#171).
 - Group RSpec test failures by spec file and RuboCop offenses by cop rule (#83).
 - Compare a baseline log with the current log in the Workbench, side by side, with New, Fixed and Unchanged badges and counts (#93).
 - Group Vitest and Jest failures by test, with file, line and assertion, instead of one finding per FAIL/Expected/stack line (#76).
