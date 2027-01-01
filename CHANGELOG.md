@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Jenkins and Drone CI pipeline examples under `examples/` that run the local CLI on the sample log (#189).
+
 - Add `--fail-on-count N` to exit 1 only when there are N or more failure groups (#183).
 - Put the evidence of each error group in a collapsible `<details>` block with `--format markdown`, ready for a PR or issue comment (#140).
 - Group Ruff and Flake8 errors by rule with the affected files.
