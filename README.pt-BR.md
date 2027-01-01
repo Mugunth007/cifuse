@@ -67,6 +67,8 @@ Use `--output reports/cifuse.json` para salvar o relatório, em qualquer `--form
 node bin/cifuse.js build.log --format json --output reports/cifuse.json
 ```
 
+Use `--fail-on-count N` para que a etapa falhe apenas quando o relatório tiver N ou mais grupos de falhas, por exemplo `node bin/cifuse.js build.log --fail-on-count 3`. O comando termina com código 1 e imprime uma linha na saída de erro quando o limite é atingido. A contagem é o número de grupos no cabeçalho do relatório, depois de `--only` e `--exclude`; `--top` não a altera. O relatório na saída padrão não muda. Em conjunto com `--fail-on`, qualquer um dos limites pode fazer a etapa falhar.
+
 Acrescente `--quiet` em scripts que só precisam do código de saída, por exemplo `node bin/cifuse.js build.log --quiet --fail-on findings`. Quando não há nada a relatar, o comando não imprime o relatório Markdown nem a confirmação de `--output`. Um relatório com sinais, observações de testes, validação ou correção continua sendo impresso. As saídas JSON, JUnit, SARIF e CSV, os arquivos de relatório, `--summary` e os códigos de saída não mudam. Uma saída vazia não comprova sucesso da compilação.
 
 Com `--repo`, o CIFuse inclui o arquivo e a linha quando consegue verificar o local no código. Os diagnósticos sem verificação ainda aparecem como anotações do job.

@@ -219,6 +219,36 @@ test('JUnit escapes XML metacharacters and removes invalid XML characters',async
   assert.doesNotMatch(xml,/private details|[\u0001\uFFFE]/);
 });
 
+test('--fail-on-count fails only when error groups reach the threshold',()=>{
+  // examples/build.log has 4 error groups and 5 signatures.
+  const log='examples/build.log';
+  const plain=cli(log,'--format','json');
+  const below=cli(log,'--format','json','--fail-on-count','5');
+  assert.equal(below.status,0,below.stderr);
+  assert.equal(below.stderr,'');
+  assert.equal(below.stdout,plain.stdout);
+  const equal=cli(log,'--format','json','--fail-on-count','4');
+  assert.equal(equal.status,1);
+  assert.equal(equal.stderr,'CIFuse: failure groups: 4; --fail-on-count limit 4 reached\n');
+  assert.equal(equal.stdout,plain.stdout);
+  const above=cli(log,'--fail-on-count','3','--lang','pt-BR');
+  assert.equal(above.status,1);
+  assert.equal(above.stderr,'CIFuse: grupos de falhas: 4; limite --fail-on-count 3 atingido\n');
+});
+test('--fail-on-count ignores --top, follows tool filters and combines with --fail-on',()=>{
+  const log='examples/build.log';
+  assert.equal(cli(log,'--top','1','--fail-on-count','4').status,1);
+  assert.equal(cli(log,'--exclude','node','--fail-on-count','4').status,0);
+  assert.equal(cli(log,'--fail-on','findings','--fail-on-count','5').status,1);
+});
+test('--fail-on-count rejects values that are not positive integers',()=>{
+  for(const args of [[],['0'],['-1'],['1.5'],['abc'],['1e2'],['9007199254740993']]){
+    const result=cli('--demo','--fail-on-count',...args);
+    assert.equal(result.status,2,args.join());
+    assert.equal(result.stdout,'');
+  }
+  assert.match(cli('--demo','--fail-on-count','0').stderr,/--fail-on-count must be a positive integer/);
+});
 test('stdin redacts and Portuguese works',()=>{const r=spawnSync(process.execPath,['bin/cifuse.js','-','--lang','pt-BR'],{input:'Error: TOKEN=veryprivate',encoding:'utf8'});assert.equal(r.status,0);assert.ok(!r.stdout.includes('veryprivate'));assert.match(r.stdout,/relatório/);});
 test('baseline counts distinct signatures, not error codes or occurrences',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'cifuse-delta-'));

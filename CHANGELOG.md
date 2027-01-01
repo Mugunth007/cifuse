@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `--fail-on-count N` to exit 1 only when there are N or more failure groups (#183).
 - Put the evidence of each error group in a collapsible `<details>` block with `--format markdown`, ready for a PR or issue comment (#140).
 - Group Ruff and Flake8 errors by rule with the affected files.
 - Add a Copy summary button to the Workbench that copies the Markdown report to the clipboard, with EN and PT-BR feedback (#146).
