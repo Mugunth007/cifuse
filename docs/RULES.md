@@ -116,4 +116,3 @@ The Python forms must start the log line after timestamp and whitespace cleanup.
 
 - `mix compile` errors (`** (CompileError|SyntaxError|TokenMissingError|MismatchedDelimiterError) lib/file.ex:line:col: …`, the Elixir 1.15+ `… found on lib/file.ex:line:col:` headers and `error: …` blocks ending in `└─ lib/file.ex:line:col`) use `elixir-compile-error`, grouped by message and affected `.ex`/`.exs` files.
 - ExUnit failure headers (`1) test name (Module)`, `doctest …`) followed by `test/file_test.exs:line` use `test-failure` grouped by test file. The first message line (an assertion or `** (Exception)`) is kept and the repeated `code:` line is not counted twice.
-

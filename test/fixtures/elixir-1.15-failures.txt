@@ -25,7 +25,7 @@ error: undefined variable "discount"
     │
   1 │ defmodule Shop.Item do
     │                     └ unclosed "do"
- 30 │ 
+ 30 │
     │ └ missing closing "end" for "do"
     │
     └─ lib/shop/item.ex:30:1
