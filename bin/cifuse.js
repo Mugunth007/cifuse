@@ -8,12 +8,13 @@ import {fileURLToPath} from 'node:url';
 import packageMetadata from '../package.json' with {type:'json'};
 import {rules} from '../src/rules.js';
 import {filterReport,parseToolList} from '../src/tools.js';
+import {watchFile} from '../src/watch.js';
 import {analyze,annotations,csv,junit,markdown,sarif,supportsColor,terminalReport,MAX_BYTES,exportReport,parseBaseline,redactReport} from '../src/engine.js';
 const demoStacks=['node','pytest','go','cargo'];
 const usage=`CIFuse ${packageMetadata.version} — evidence first CI triage
 Usage: cifuse [scan] [file.log ... | - | --demo [${demoStacks.join('|')}]] [--format json|markdown|github|junit|sarif|csv | --local-details] [--lang en|pt-BR]
               [--baseline report.json] [--fail-on findings|new | --fail-on-new] [--fail-on-count N] [--only TOOL[,TOOL...]] [--exclude TOOL[,TOOL...]]
-              [--top N] [--max-lines N] [--redact] [--no-color] [--quiet] [--summary] [--copy] [--output PATH]
+              [--top N] [--max-lines N] [--redact] [--no-color] [--quiet] [--summary] [--copy] [--output PATH] [--watch]
        cifuse --list-parsers [--format json] [--lang en|pt-BR]
 Exit: 0 completed, 1 threshold matched, 2 input/usage error.
 Input limit: 5 MiB with names, 100 files, 100000 lines, 16384 units/line, 5000 signatures. Analysis is offline by default.
@@ -51,6 +52,8 @@ Default Markdown and JSON omit excerpts. JSON diagnosis.evidence contains the ru
   --copy                      Copy the shared Markdown report to the local clipboard
   --output PATH               Write the report to a new UTF-8 file instead of stdout.
                               Creates missing directories and never replaces a file.
+  --watch                     Report again whenever the log file changes, until Ctrl+C. Takes one file and
+                              no output, exit code, validation or repair option.
   --repo PATH                 Read tracked source/config files for context
   --repository OWNER/REPO     Link verified source locations (requires --commit)
   --commit SHA                Commit matching the supplied source checkout
@@ -85,11 +88,33 @@ function listParsers(args) {
     ...demoStacks
   ].join('\n'));
 }
-async function main() {
-  const args=process.argv.slice(2);
+const errorMessage=e=>e.code||e.name!=='Error'?'Invalid input, arguments or unavailable operation':e.message;
+function watchLog(path,lang,report){
+  const portuguese=lang==='pt-BR',stop=new AbortController();
+  process.off('SIGINT',interrupt);
+  process.once('SIGINT',()=>stop.abort());
+  let started=false;
+  return watchFile(path,async()=>{
+    if(started&&process.stdout.isTTY)process.stdout.write('\x1b[H\x1b[2J');
+    try{await report();}
+    catch(e){
+      // A log that cannot be read at the start is an input error. Later it may be removed or half written for a moment.
+      if(!started)throw e;
+      const gone=await lstat(path).then(()=>false,error=>error.code==='ENOENT');
+      console.error('CIFuse: '+(!gone?errorMessage(e):portuguese?'o arquivo de log não existe no momento':'the log file does not exist at the moment'));
+    }
+    started=true;
+    const time=new Date().toTimeString().slice(0,8);
+    console.error(portuguese
+      ? `CIFuse: ${time}, observando ${path}. Ctrl+C encerra.`
+      : `CIFuse: ${time}, watching ${path}. Press Ctrl+C to stop.`);
+  },stop.signal);
+}
+async function main(argv) {
+  const args=[...argv];
   // The catalog is metadata only: reject scan/repair/threshold options before reading anything.
   if(args.includes('--list-parsers')){listParsers(args);return;}
-  const files=[],options={},only=new Set(),exclude=new Set(); let format,localDetails=false,summary=false,redacted=false,noColor=false,quiet=false,copy=false,failOn,failOnCount,top,maxLines,repo,repository,commit,githubRun,command,fix=false,patchPath,openPr=false,outputPath;
+  const files=[],options={},only=new Set(),exclude=new Set(); let format,localDetails=false,summary=false,redacted=false,noColor=false,quiet=false,copy=false,failOn,failOnCount,top,maxLines,repo,repository,commit,githubRun,command,fix=false,patchPath,openPr=false,outputPath,watching=false;
   const take=()=>{const value=args.shift();if(!value||value.startsWith('--'))throw Error('Missing option value');return value;};
   if(args[0]==='scan'&&args.length>1){
     const log=await lstat('scan').catch(error=>{if(error.code!=='ENOENT')throw error;});
@@ -118,6 +143,7 @@ async function main() {
     else if(arg==='--no-color')noColor=true;
     else if(arg==='--quiet')quiet=true;
     else if(arg==='--copy')copy=true;
+    else if(arg==='--watch')watching=true;
     else if(arg==='--output')outputPath=inputPath(take());
     else if(arg==='--lang')options.lang=take();
     else if(arg==='--baseline')options.baseline=parseBaseline(await boundedRead(take()));
@@ -161,6 +187,12 @@ async function main() {
   if(!files.length&&!githubRun){
     if(!process.stdin.isTTY)files.push('-');
     else throw Error('Provide a log path, - for stdin, or --demo');
+  }
+  if(watching){
+    if(files.length!==1||files[0]==='-'||githubRun)throw Error('--watch requires exactly one log file');
+    if(format||outputPath||summary||copy||failOn||failOnCount!==undefined||command||fix)
+      throw Error('--watch cannot be combined with --format, --output, --summary, --copy, --fail-on, --fail-on-count, --validate or --fix');
+    return watchLog(inputPath(files[0]),options.lang,()=>main(argv.filter(arg=>arg!=='--watch')));
   }
   if(files.length>100)throw Error('Maximum 100 files');
   if(outputPath&&outputPath===patchPath)throw Error('--output and --patch must use different paths');
@@ -223,9 +255,9 @@ async function main() {
   }
 }
 process.stdout.on('error',e=>process.exit(e.code==='EPIPE'?(process.exitCode||0):2));
-process.once('SIGINT',()=>process.exit(130));
+const interrupt=()=>process.exit(130);
+process.once('SIGINT',interrupt);
 process.once('SIGTERM',()=>process.exit(143));
-main().catch(e=>{
-  const message=e.code||e.name!=='Error'?'Invalid input, arguments or unavailable operation':e.message;
-  console.error('CIFuse: '+message);process.exitCode=2;
+main(process.argv.slice(2)).catch(e=>{
+  console.error('CIFuse: '+errorMessage(e));process.exitCode=2;
 });

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `--watch` to report a local log file again whenever it changes, until Ctrl+C (#185).
 - Add Jenkins and Drone CI pipeline examples under `examples/` that run the local CLI on the sample log (#189).
 
 - Add `--fail-on-count N` to exit 1 only when there are N or more failure groups (#183).
